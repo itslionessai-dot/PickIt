@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-async function context() {
+function zimDate(value: unknown) { const raw=String(value ?? ""); if (!raw) return raw; return new Date(raw.endsWith("Z") || /[+-]\\d\\d:\\d\\d$/.test(raw) ? raw : raw + ":00+02:00").toISOString(); }\n\nasync function context() {
   const auth = await createClient();
   const { data: { user } } = await auth.auth.getUser();
   if (!user) return { error: "Sign in required.", status: 401 as const };
