@@ -1,6 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import BannerStrip from "@/app/components/banner-strip";
 
 type View = "home" | "login" | "register" | "rules";
 
@@ -22,6 +25,8 @@ export default function HomePage() {
   const [showPin, setShowPin] = useState(false);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const router = useRouter();
+  const supabase = useMemo(() => createClient(), []);
 
   const phoneValid = useMemo(() => econetPattern.test(phone.replace(/[\s()-]/g, "")), [phone]);
 
@@ -41,8 +46,27 @@ export default function HomePage() {
       return;
     }
     setBusy(true);
-    setNotice("The secure account service is being connected. Your details have not been submitted or stored.");
-    setBusy(false);
+    const mobile = normalizeEconet(phone);
+    try {
+      if (view === "register") {
+        const { data, error } = await supabase.auth.signUp({
+          phone: mobile,
+          password: pin,
+          options: { data: { username: username.trim() } }
+        });
+        if (error) throw error;
+        if (data.session) router.push("/dashboard");
+        else setNotice("Your account request was received. If phone confirmation is enabled, complete the confirmation step sent by Supabase before logging in.");
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ phone: mobile, password: pin });
+        if (error) throw error;
+        router.push("/dashboard");
+      }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Account request could not be completed.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -128,7 +152,7 @@ export default function HomePage() {
 
       {view === "rules" && <section className="rules-stage wrap"><button className="back-link" onClick={() => setView("home")}>← Back to PickIt</button><div className="eyebrow">THE PLAYBOOK</div><h1>Know the rules.<br /><span>Then make your pick.</span></h1><div className="rules-grid"><article><b>01</b><h3>Create</h3><p>Set a clear challenge title and description. Choose BLACK or YELLOW as your side.</p></article><article><b>02</b><h3>Invite</h3><p>Share your unique code with one opponent. They choose the other side to join.</p></article><article><b>03</b><h3>Play fair</h3><p>Challenge terms should be clear and agreed before the challenge begins.</p></article></div><button className="btn btn-primary btn-large" onClick={() => setView("register")}>Create account ↗</button></section>}
 
-      <footer className="footer wrap"><a className="footer-brand" href="/">pick<span>it.</span></a><span>© {new Date().getFullYear()} PickIt · A Clan Tech experience</span><span>Service To The Community</span></footer>
+      <footer className="footer wrap"><a className="footer-brand" href="/">pick<span>it.</span></a><span>© {new Date().getFullYear()} PickIt · A Clan Tech experience</span><span className="footer-links"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:betitforever@gmail.com">Support</a></span><span>Service To The Community</span></footer>
     </main>
   );
 }
