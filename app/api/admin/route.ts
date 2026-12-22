@@ -2,7 +2,14 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-function zimDate(value: unknown) { const raw=String(value ?? ""); if (!raw) return raw; return new Date(raw.endsWith("Z") || /[+-]\\d\\d:\\d\\d$/.test(raw) ? raw : raw + ":00+02:00").toISOString(); }\n\nasync function context() {
+function zimDate(value: unknown) {
+  const raw = String(value ?? "");
+  if (!raw) return raw;
+  const hasZone = raw.endsWith("Z") || /[+-][0-9]{2}:[0-9]{2}$/.test(raw);
+  return new Date(hasZone ? raw : raw + ":00+02:00").toISOString();
+}
+
+async function context() {
   const auth = await createClient();
   const { data: { user } } = await auth.auth.getUser();
   if (!user) return { error: "Sign in required.", status: 401 as const };
