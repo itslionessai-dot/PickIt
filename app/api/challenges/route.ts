@@ -11,7 +11,7 @@ export async function GET(){
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();
  if(!user)return NextResponse.json({error:"Sign in required."},{status:401});
  const db=createAdminClient();
- const {data,error}=await db.from("challenges").select("id,code,title,description,stake,status,creator_side,created_at").in("status",["open","active"]).order("created_at",{ascending:false}).limit(50);
+ const {data,error}=await db.from("challenges").select("id,code,title,description,stake,status,creator_side,created_at").or("status.in.(open,active),creator_id.eq."+user.id).order("created_at",{ascending:false}).limit(50);
  if(error)return NextResponse.json({error:error.message},{status:400});
  return NextResponse.json({challenges:data??[]});
 }
