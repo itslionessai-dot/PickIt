@@ -1,89 +1,134 @@
-const features = [
-  {
-    number: "01",
-    title: "Create a challenge",
-    description: "Set up a challenge and choose the side you believe will win."
-  },
-  {
-    number: "02",
-    title: "Invite an opponent",
-    description: "Share your challenge code and let one opponent take the other side."
-  },
-  {
-    number: "03",
-    title: "Follow the outcome",
-    description: "Track your challenge as PickIt develops its verified challenge workflow."
-  }
-];
+"use client";
+
+import { useMemo, useState } from "react";
+
+type View = "home" | "login" | "register" | "rules";
+
+const econetPattern = /^(?:\+263|0)?7[78][0-9]{7}$/;
+
+function normalizeEconet(value: string) {
+  const digits = value.replace(/[\s()-]/g, "");
+  if (digits.startsWith("+263")) return digits;
+  if (digits.startsWith("0")) return "+263" + digits.slice(1);
+  if (digits.startsWith("263")) return "+" + digits;
+  return "+263" + digits;
+}
 
 export default function HomePage() {
+  const [view, setView] = useState<View>("home");
+  const [phone, setPhone] = useState("");
+  const [username, setUsername] = useState("");
+  const [pin, setPin] = useState("");
+  const [showPin, setShowPin] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const phoneValid = useMemo(() => econetPattern.test(phone.replace(/[\s()-]/g, "")), [phone]);
+
+  function submitAccount(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setNotice("");
+    if (!phoneValid) {
+      setNotice("Use an Econet number only: 077 or 078, or +263 77 / +263 78.");
+      return;
+    }
+    if (pin.length !== 6 || !/^\d{6}$/.test(pin)) {
+      setNotice("Your PIN must contain exactly six digits.");
+      return;
+    }
+    if (view === "register" && username.trim().length < 3) {
+      setNotice("Choose a username with at least 3 characters.");
+      return;
+    }
+    setBusy(true);
+    setNotice("The secure account service is being connected. Your details have not been submitted or stored.");
+    setBusy(false);
+  }
+
   return (
-    <main className="site-shell">
-      <header className="topbar">
-        <a className="brand" href="/" aria-label="PickIt home">
-          <span className="brand-mark">P</span>
-          <span>pick<span>it.</span></span>
-        </a>
-        <div className="top-note">A Clan Tech experience</div>
+    <main className="app-shell">
+      <div className="ambient ambient-one" />
+      <div className="ambient ambient-two" />
+      <header className="topbar wrap">
+        <button className="brand" onClick={() => { setView("home"); setNotice(""); }} aria-label="PickIt home">
+          <span className="brand-icon">P</span><span>pick<span className="brand-accent">it</span><i>.</i></span>
+        </button>
+        <nav className="desktop-nav" aria-label="Main navigation">
+          <button onClick={() => setView("rules")}>How it works</button>
+          <a href="#safety">Play responsibly</a>
+        </nav>
+        <div className="top-actions">
+          <button className="btn btn-quiet" onClick={() => { setView("login"); setNotice(""); }}>Log in</button>
+          <button className="btn btn-primary btn-small" onClick={() => { setView("register"); setNotice(""); }}>Create account <span>↗</span></button>
+        </div>
       </header>
 
-      <section className="hero">
-        <div>
-          <div className="eyebrow">Choose your side</div>
-          <h1>Think you know? <em>PickIt.</em></h1>
-          <p className="hero-copy">
-            Create a challenge, choose your side and invite someone to take the
-            other. A new way to turn friendly competition into a moment worth
-            watching.
-          </p>
-          <div className="hero-actions">
-            <a className="btn btn-primary" href="#how-it-works">Discover how it works <span aria-hidden="true">&nbsp;↗</span></a>
-            <a className="btn btn-secondary" href="#status">Platform status</a>
-          </div>
-          <p className="notice">
-            PickIt is currently being built. Account registration, deposits,
-            withdrawals and real-money play are not enabled on this preview.
-          </p>
-        </div>
-
-        <div className="preview" aria-label="Illustration of a PickIt challenge">
-          <div className="preview-head">
-            <span><i className="live-dot" /> CHALLENGE PREVIEW</span>
-            <span>01 / 01</span>
-          </div>
-          <div className="challenge-card">
-            <div className="card-label">The face-off</div>
-            <div className="challenge-title">Which side are you on?</div>
-            <div className="sides">
-              <div className="side side-black">SIDE A<strong>BLACK</strong></div>
-              <div className="side side-yellow">SIDE B<strong>YELLOW</strong></div>
+      {view === "home" && (
+        <>
+          <section className="hero wrap">
+            <div className="hero-copy fade-up">
+              <div className="eyebrow"><span className="pulse" /> THE CHALLENGE STARTS HERE</div>
+              <h1>Make your pick.<br /><span>Back your side.</span></h1>
+              <p>Challenge someone, choose BLACK or YELLOW, and let the face-off begin. PickIt brings the competition together in one place.</p>
+              <div className="hero-buttons">
+                <button className="btn btn-primary btn-large" onClick={() => { setView("register"); setNotice(""); }}>Get started <span>↗</span></button>
+                <button className="btn btn-outline btn-large" onClick={() => setView("rules")}>Explore PickIt <span>↓</span></button>
+              </div>
+              <div className="trust-line"><span className="shield">✓</span> Econet numbers only <b>·</b> Built for Zimbabwe</div>
             </div>
-            <div className="code-row">
-              <span>DEMO CHALLENGE CODE</span>
-              <strong>PKT-••••</strong>
+
+            <div className="arena-wrap fade-in">
+              <div className="orbit orbit-a" /><div className="orbit orbit-b" />
+              <div className="arena-card">
+                <div className="arena-top"><span className="live-tag"><i /> PICK YOUR SIDE</span><span className="arena-index">PKT / 001</span></div>
+                <div className="arena-heading">THE FACE-OFF</div>
+                <div className="arena-question">Who takes<br />the win?</div>
+                <div className="versus">
+                  <div className="team team-black"><small>TAKE SIDE</small><strong>BLACK</strong><span>01</span></div>
+                  <div className="vs">VS</div>
+                  <div className="team team-yellow"><small>TAKE SIDE</small><strong>YELLOW</strong><span>02</span></div>
+                </div>
+                <div className="arena-bottom"><span>YOUR CALL. YOUR SIDE.</span><span className="arrow-round">↗</span></div>
+              </div>
+              <div className="float-chip chip-top"><span className="chip-dot" /> YOUR NEXT CHALLENGE</div>
+              <div className="float-chip chip-bottom">CLAN TECH <b>✳</b></div>
             </div>
-          </div>
-          <div className="code-row">
-            <span>Made for friendly competition</span>
-            <span>Pick your side ↗</span>
-          </div>
-        </div>
-      </section>
+          </section>
 
-      <section id="how-it-works" className="feature-strip" aria-label="How PickIt works">
-        {features.map((feature) => (
-          <article className="feature" key={feature.number}>
-            <div className="feature-number">{feature.number}</div>
-            <h2>{feature.title}</h2>
-            <p>{feature.description}</p>
-          </article>
-        ))}
-      </section>
+          <section className="ticker" aria-label="PickIt features"><div className="ticker-track"><span>CHOOSE YOUR SIDE</span><b>✳</b><span>CREATE A CHALLENGE</span><b>✳</b><span>INVITE YOUR OPPONENT</span><b>✳</b><span>CHOOSE YOUR SIDE</span><b>✳</b><span>CREATE A CHALLENGE</span><b>✳</b></div></section>
 
-      <footer id="status" className="footer">
-        <span>© {new Date().getFullYear()} <strong>PickIt</strong> · A Clan Tech project</span>
-        <span>Service To The Community</span>
-      </footer>
+          <section className="steps wrap" id="how">
+            <div className="section-intro"><div className="eyebrow">THE PLAYBOOK</div><h2>Three moves.<br /><span>One face-off.</span></h2><p>Getting into a challenge should be simple. PickIt keeps the experience clear from the first move.</p></div>
+            <div className="step-grid">
+              <article className="step-card"><span className="step-no">01 / CREATE</span><div className="step-icon">＋</div><h3>Set the challenge</h3><p>Give your challenge a title, set the terms and choose your side.</p></article>
+              <article className="step-card"><span className="step-no">02 / INVITE</span><div className="step-icon step-icon-blue">⌁</div><h3>Share your code</h3><p>Invite one opponent with a unique challenge code to take the other side.</p></article>
+              <article className="step-card"><span className="step-no">03 / FOLLOW</span><div className="step-icon step-icon-yellow">↗</div><h3>Follow the action</h3><p>Keep track of your challenge and its status from your PickIt space.</p></article>
+            </div>
+          </section>
+
+          <section className="responsible wrap" id="safety"><div><div className="eyebrow">BUILT WITH CARE</div><h2>Good competition.<br /><span>Clear rules.</span></h2></div><p>PickIt is designed for fair play, transparent challenge terms and secure account handling. Real-money features will only operate where the required regulatory and payment approvals are in place.</p></section>
+        </>
+      )}
+
+      {(view === "login" || view === "register") && (
+        <section className="auth-stage wrap">
+          <div className="auth-aside"><div className="eyebrow"><span className="pulse" /> WELCOME TO PICKIT</div><h1>{view === "register" ? <>Your side.<br /><span>Your game.</span></> : <>Good to see<br /><span>you again.</span></>}</h1><p>{view === "register" ? "Create your PickIt account and get ready to choose your side." : "Sign in to get back to your challenges and your PickIt space."}</p><div className="auth-note"><span>✳</span> Econet mobile numbers only</div></div>
+          <form className="auth-card" onSubmit={submitAccount}>
+            <div className="auth-card-head"><span className="form-kicker">{view === "register" ? "NEW PLAYER" : "PLAYER ACCESS"}</span><h2>{view === "register" ? "Create account" : "Welcome back"}</h2><p>{view === "register" ? "A few details to get you started." : "Enter your details to continue."}</p></div>
+            {view === "register" && <label>Username<input value={username} onChange={e => setUsername(e.target.value)} placeholder="Choose a username" autoComplete="username" minLength={3} maxLength={24} /></label>}
+            <label>Econet mobile number<div className="phone-field"><span>🇿🇼 +263</span><input value={phone} onChange={e => setPhone(e.target.value)} placeholder="77 123 4567" inputMode="tel" autoComplete="tel" /></div><small>Only Econet 077 and 078 numbers are accepted.</small></label>
+            <label>6-digit PIN<div className="pin-field"><input value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="••••••" inputMode="numeric" type={showPin ? "text" : "password"} autoComplete={view === "register" ? "new-password" : "current-password"} maxLength={6} /><button type="button" onClick={() => setShowPin(!showPin)}>{showPin ? "HIDE" : "SHOW"}</button></div></label>
+            {notice && <div className="form-notice" role="status">{notice}</div>}
+            <button className="btn btn-primary submit-btn" type="submit" disabled={busy}>{busy ? "PLEASE WAIT…" : view === "register" ? "Create my account ↗" : "Log in ↗"}</button>
+            <p className="switch-auth">{view === "register" ? "Already have an account?" : "New to PickIt?"} <button type="button" onClick={() => { setView(view === "register" ? "login" : "register"); setNotice(""); }}>{view === "register" ? "Log in" : "Create account"}</button></p>
+            <p className="secure-copy">Your PIN should never be shared. PickIt will never ask you to disclose it to another player.</p>
+          </form>
+        </section>
+      )}
+
+      {view === "rules" && <section className="rules-stage wrap"><button className="back-link" onClick={() => setView("home")}>← Back to PickIt</button><div className="eyebrow">THE PLAYBOOK</div><h1>Know the rules.<br /><span>Then make your pick.</span></h1><div className="rules-grid"><article><b>01</b><h3>Create</h3><p>Set a clear challenge title and description. Choose BLACK or YELLOW as your side.</p></article><article><b>02</b><h3>Invite</h3><p>Share your unique code with one opponent. They choose the other side to join.</p></article><article><b>03</b><h3>Play fair</h3><p>Challenge terms should be clear and agreed before the challenge begins.</p></article></div><button className="btn btn-primary btn-large" onClick={() => setView("register")}>Create account ↗</button></section>}
+
+      <footer className="footer wrap"><a className="footer-brand" href="/">pick<span>it.</span></a><span>© {new Date().getFullYear()} PickIt · A Clan Tech experience</span><span>Service To The Community</span></footer>
     </main>
   );
 }
