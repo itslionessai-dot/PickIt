@@ -16,7 +16,7 @@ export async function GET() {
   const ctx = await context();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
   const { db, role } = ctx;
-  const [players, pending, challenges, openChallenges, wallet, banners, tickets, audit, admins] = await Promise.all([
+  const [players, pending, challenges, openChallenges, wallet, banners, tickets, audit, admins, entries] = await Promise.all([
     db.from("profiles").select("id,username,econet_number,status,created_at", { count: "exact" }).order("created_at", { ascending: false }).limit(100),
     db.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending"),
     db.from("challenges").select("id,code,title,stake,status,creator_id,created_at").order("created_at", { ascending: false }).limit(100),
@@ -107,6 +107,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true });
     }
 
+
+
+    if (action === "entry_status") {
+      if (!["founder", "super_admin", "moderator"].includes(role)) return NextResponse.json({ error: "Your role cannot review challenge entries." }, { status: 403 });
+      const status = String(body.status);
+      if (!["accepted", "rejected"].includes(status)) return NextResponse.json({ error: "Invalid entry status." }, { status: 400 });
+      const { error } = await db.from("challenge_entries").update({ status }).eq("id", String(body.id)).eq("status", "pending");
+      if (error) throw error;
+      await db.from("admin_audit_log").insert({ actor_id: user.id, action: "entry_status_" + status, target_type: "challenge_entries", target_id: String(body.id) });
+      return NextResponse.json({ ok: true });
+    }
 
     if (action === "admin_grant" || action === "admin_role" || action === "admin_revoke") {
       if (role !== "founder") return NextResponse.json({ error: "Only the founder can manage administrator access." }, { status: 403 });
