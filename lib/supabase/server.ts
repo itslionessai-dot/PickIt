@@ -9,7 +9,7 @@ export async function createClient() {
   return createServerClient(url, key, {
     cookies: {
       getAll() { return cookieStore.getAll(); },
-      setAll(values) {
+      setAll(values: Array<{ name: string; value: string; options?: any }>) {
         try { values.forEach(({ name, value, options }) => cookieStore.set(name, value, options)); }
         catch { /* Server Components cannot always write cookies; middleware/actions refresh sessions. */ }
       }
