@@ -30,7 +30,7 @@ export default function HomePage() {
 
   const phoneValid = useMemo(() => econetPattern.test(phone.replace(/[\s()-]/g, "")), [phone]);
 
-  function submitAccount(event: React.FormEvent<HTMLFormElement>) {
+  async function submitAccount(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice("");
     if (!phoneValid) {
