@@ -1,0 +1,127 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+async function context() {
+  const auth = await createClient();
+  const { data: { user } } = await auth.auth.getUser();
+  if (!user) return { error: "Sign in required.", status: 401 as const };
+  const db = createAdminClient();
+  const { data: admin, error } = await db.from("admin_users").select("role,active").eq("user_id", user.id).maybeSingle();
+  if (error || !admin?.active) return { error: "Administrator access required.", status: 403 as const };
+  return { user, db, role: admin.role as string };
+}
+
+export async function GET() {
+  const ctx = await context();
+  if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
+  const { db, role } = ctx;
+  const [players, pending, challenges, openChallenges, wallet, banners, tickets, audit] = await Promise.all([
+    db.from("profiles").select("id,username,econet_number,status,created_at", { count: "exact" }).order("created_at", { ascending: false }).limit(100),
+    db.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    db.from("challenges").select("id,code,title,stake,status,creator_id,created_at").order("created_at", { ascending: false }).limit(100),
+    db.from("challenges").select("id", { count: "exact", head: true }).eq("status", "open"),
+    role === "founder" || role === "super_admin" || role === "finance"
+      ? db.from("wallet_transactions").select("id,kind,amount,status,provider,created_at").order("created_at", { ascending: false }).limit(100)
+      : Promise.resolve({ data: [], error: null }),
+    db.from("site_banners").select("*").order("created_at", { ascending: false }).limit(4),
+    db.from("support_tickets").select("id,category,subject,status,created_at").order("created_at", { ascending: false }).limit(100),
+    db.from("admin_audit_log").select("id,action,target_type,target_id,created_at").order("created_at", { ascending: false }).limit(50)
+  ]);
+  return NextResponse.json({
+    role,
+    players: players.data ?? [],
+    playerCount: players.count ?? 0,
+    pendingCount: pending.count ?? 0,
+    challenges: challenges.data ?? [],
+    openChallengeCount: openChallenges.count ?? 0,
+    wallet: wallet.data ?? [],
+    banners: banners.data ?? [],
+    tickets: tickets.data ?? [],
+    audit: audit.data ?? []
+  });
+}
+
+export async function POST(request: Request) {
+  const ctx = await context();
+  if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
+  const { user, db, role } = ctx;
+  const body = await request.json();
+  const action = String(body.action ?? "");
+
+  try {
+    if (action === "banner_create" || action === "banner_update") {
+      if (!["founder", "super_admin", "moderator"].includes(role)) return NextResponse.json({ error: "Your role cannot manage banners." }, { status: 403 });
+      const payload = {
+        title: String(body.title ?? "").trim(),
+        kind: body.kind === "image" ? "image" : "text",
+        image_url: body.kind === "image" ? String(body.image_url ?? "").trim() : null,
+        body: body.kind === "text" ? String(body.body ?? "").trim() : null,
+        background: body.background === "blue" ? "blue" : "green",
+        link_url: String(body.link_url ?? "").trim() || null,
+        starts_at: body.starts_at,
+        ends_at: body.ends_at,
+        enabled: body.enabled !== false,
+        created_by: user.id
+      };
+      if (!payload.title || !payload.starts_at || !payload.ends_at || new Date(payload.ends_at) <= new Date(payload.starts_at)) {
+        return NextResponse.json({ error: "Add a title and a valid start/end period." }, { status: 400 });
+      }
+      if (payload.kind === "image" && !/^https:\/\//i.test(payload.image_url ?? "")) return NextResponse.json({ error: "Image URL must start with https://." }, { status: 400 });
+      if (payload.kind === "text" && !payload.body) return NextResponse.json({ error: "Text banners need a message." }, { status: 400 });
+      if (payload.link_url && !/^https:\/\//i.test(payload.link_url)) return NextResponse.json({ error: "Banner links must start with https://." }, { status: 400 });
+      const query = action === "banner_update"
+        ? db.from("site_banners").update(payload).eq("id", String(body.id))
+        : db.from("site_banners").insert(payload);
+      const { error } = await query;
+      if (error) throw error;
+      await db.from("admin_audit_log").insert({ actor_id: user.id, action, target_type: "site_banners", target_id: String(body.id ?? "new") });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === "banner_delete") {
+      if (!["founder", "super_admin", "moderator"].includes(role)) return NextResponse.json({ error: "Your role cannot manage banners." }, { status: 403 });
+      const { error } = await db.from("site_banners").delete().eq("id", String(body.id));
+      if (error) throw error;
+      await db.from("admin_audit_log").insert({ actor_id: user.id, action, target_type: "site_banners", target_id: String(body.id) });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === "player_status") {
+      if (!["founder", "super_admin", "support"].includes(role)) return NextResponse.json({ error: "Your role cannot manage player accounts." }, { status: 403 });
+      const status = String(body.status);
+      if (!["active", "rejected", "suspended", "pending"].includes(status)) return NextResponse.json({ error: "Invalid account status." }, { status: 400 });
+      const { error } = await db.from("profiles").update({ status, updated_at: new Date().toISOString() }).eq("id", String(body.id));
+      if (error) throw error;
+      await db.from("admin_audit_log").insert({ actor_id: user.id, action: "player_status_" + status, target_type: "profiles", target_id: String(body.id) });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === "challenge_status") {
+      if (!["founder", "super_admin", "moderator"].includes(role)) return NextResponse.json({ error: "Your role cannot moderate challenges." }, { status: 403 });
+      const status = String(body.status);
+      if (!["active", "cancelled", "disputed", "completed"].includes(status)) return NextResponse.json({ error: "Invalid challenge status." }, { status: 400 });
+      const { error } = await db.from("challenges").update({ status, updated_at: new Date().toISOString() }).eq("id", String(body.id));
+      if (error) throw error;
+      await db.from("admin_audit_log").insert({ actor_id: user.id, action: "challenge_status_" + status, target_type: "challenges", target_id: String(body.id) });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === "announcement_create") {
+      if (!["founder", "super_admin", "support"].includes(role)) return NextResponse.json({ error: "Your role cannot publish announcements." }, { status: 403 });
+      const { error } = await db.from("admin_announcements").insert({
+        title: String(body.title ?? "").trim(), body: String(body.body ?? "").trim(),
+        severity: ["info", "warning", "critical"].includes(body.severity) ? body.severity : "info",
+        starts_at: body.starts_at || new Date().toISOString(), ends_at: body.ends_at || null, created_by: user.id
+      });
+      if (error) throw error;
+      await db.from("admin_audit_log").insert({ actor_id: user.id, action, target_type: "admin_announcements" });
+      return NextResponse.json({ ok: true });
+    }
+
+    return NextResponse.json({ error: "Unknown admin action." }, { status: 400 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Admin action failed.";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+}
