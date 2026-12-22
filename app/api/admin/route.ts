@@ -26,7 +26,9 @@ export async function GET() {
       : Promise.resolve({ data: [], error: null }),
     db.from("site_banners").select("*").order("created_at", { ascending: false }).limit(4),
     db.from("support_tickets").select("id,category,subject,status,created_at").order("created_at", { ascending: false }).limit(100),
-    db.from("admin_audit_log").select("id,action,target_type,target_id,created_at").order("created_at", { ascending: false }).limit(50)
+    db.from("admin_audit_log").select("id,action,target_type,target_id,created_at").order("created_at", { ascending: false }).limit(50),
+    db.from("admin_users").select("user_id,role,active,created_at").order("created_at", { ascending: true }),
+    db.from("challenge_entries").select("id,challenge_id,user_id,side,status,created_at").order("created_at", { ascending: false }).limit(100)
   ]);
   return NextResponse.json({
     role,
@@ -38,7 +40,9 @@ export async function GET() {
     wallet: wallet.data ?? [],
     banners: banners.data ?? [],
     tickets: tickets.data ?? [],
-    audit: audit.data ?? []
+    audit: audit.data ?? [],
+    admins: admins.data ?? [],
+    entries: entries.data ?? []
   });
 }
 
