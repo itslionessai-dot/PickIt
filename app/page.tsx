@@ -135,7 +135,7 @@ export default function HomePage() {
       )}
 
       {(view === "login" || view === "register") && (
-        <section className="auth-stage wrap">
+        <><BannerStrip/><section className="auth-stage wrap">
           <div className="auth-aside"><div className="eyebrow"><span className="pulse" /> WELCOME TO PICKIT</div><h1>{view === "register" ? <>Your side.<br /><span>Your game.</span></> : <>Good to see<br /><span>you again.</span></>}</h1><p>{view === "register" ? "Create your PickIt account and get ready to choose your side." : "Sign in to get back to your challenges and your PickIt space."}</p><div className="auth-note"><span>✳</span> Econet mobile numbers only</div></div>
           <form className="auth-card" onSubmit={submitAccount}>
             <div className="auth-card-head"><span className="form-kicker">{view === "register" ? "NEW PLAYER" : "PLAYER ACCESS"}</span><h2>{view === "register" ? "Create account" : "Welcome back"}</h2><p>{view === "register" ? "A few details to get you started." : "Enter your details to continue."}</p></div>
@@ -147,7 +147,7 @@ export default function HomePage() {
             <p className="switch-auth">{view === "register" ? "Already have an account?" : "New to PickIt?"} <button type="button" onClick={() => { setView(view === "register" ? "login" : "register"); setNotice(""); }}>{view === "register" ? "Log in" : "Create account"}</button></p>
             <p className="secure-copy">Your PIN should never be shared. PickIt will never ask you to disclose it to another player.</p>
           </form>
-        </section>
+        </section></>
       )}
 
       {view === "rules" && <section className="rules-stage wrap"><button className="back-link" onClick={() => setView("home")}>← Back to PickIt</button><div className="eyebrow">THE PLAYBOOK</div><h1>Know the rules.<br /><span>Then make your pick.</span></h1><div className="rules-grid"><article><b>01</b><h3>Create</h3><p>Set a clear challenge title and description. Choose BLACK or YELLOW as your side.</p></article><article><b>02</b><h3>Invite</h3><p>Share your unique code with one opponent. They choose the other side to join.</p></article><article><b>03</b><h3>Play fair</h3><p>Challenge terms should be clear and agreed before the challenge begins.</p></article></div><button className="btn btn-primary btn-large" onClick={() => setView("register")}>Create account ↗</button></section>}
