@@ -93,7 +93,7 @@ export default function HomePage() {
             <div className="hero-copy fade-up">
               <div className="eyebrow"><span className="pulse" /> THE CHALLENGE STARTS HERE</div>
               <h1>Make your pick.<br /><span>Back your side.</span></h1>
-              <p>Challenge someone, choose BLACK or YELLOW, and let the face-off begin. PickIt brings the competition together in one place.</p>
+              <p>Zimbabwe’s P2P challenge platform. Challenge your people, choose BLACK or YELLOW, and bring the competition to life. Your side. Your people. Your call.</p>
               <div className="hero-buttons">
                 <button className="btn btn-primary btn-large" onClick={() => { setView("register"); setNotice(""); }}>Get started <span>↗</span></button>
                 <button className="btn btn-outline btn-large" onClick={() => setView("rules")}>Explore PickIt <span>↓</span></button>
