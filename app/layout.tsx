@@ -1,43 +1,21 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
-const siteUrl = "https://www.pickit.co.zw";
-
-const websiteStructuredData = {
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  name: "PickIt",
-  alternateName: "PickIt Zimbabwe",
-  url: siteUrl,
-  description:
-    "PickIt is a challenge platform from Clan Tech. Create a challenge, choose your side and invite an opponent."
-};
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL("https://pickit.co.zw"),
   title: {
     default: "PickIt | Choose Your Side",
     template: "%s | PickIt"
   },
   description:
-    "Discover PickIt, a challenge platform from Clan Tech. Create a challenge, choose your side and invite an opponent.",
+    "PickIt is a challenge platform by Clan Tech. Choose your side, create a challenge and invite someone to take the other side.",
   applicationName: "PickIt",
-  alternates: {
-    canonical: "/"
-  },
   openGraph: {
     title: "PickIt | Choose Your Side",
-    description:
-      "Create a challenge, choose your side and invite an opponent. Discover PickIt, a Clan Tech experience.",
-    url: siteUrl,
+    description: "Choose your side. Challenge a friend. Let the game begin.",
+    url: "https://pickit.co.zw",
     siteName: "PickIt",
     type: "website"
-  },
-  twitter: {
-    card: "summary",
-    title: "PickIt | Choose Your Side",
-    description:
-      "Create a challenge, choose your side and invite an opponent. Discover PickIt, a Clan Tech experience."
   },
   robots: {
     index: true,
@@ -61,15 +39,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(websiteStructuredData)
-          }}
-        />
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
