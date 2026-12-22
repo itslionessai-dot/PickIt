@@ -1,2 +1,0 @@
-import {Shell} from "@/components/Shell";
-export default function Page(){return <Shell><section className="section"><div className="eyebrow">Clan Tech support</div><h2>Contact</h2><div className="panel"><p>For account and platform support, contact the PickIt support team through the official Clan Tech support channel.</p><p className="muted">Do not send your PIN, password, payment credentials or secret API keys to support.</p></div></section></Shell>}
