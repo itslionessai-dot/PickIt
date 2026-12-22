@@ -16,7 +16,7 @@ export async function GET() {
   const ctx = await context();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
   const { db, role } = ctx;
-  const [players, pending, challenges, openChallenges, wallet, banners, tickets, audit] = await Promise.all([
+  const [players, pending, challenges, openChallenges, wallet, banners, tickets, audit, admins] = await Promise.all([
     db.from("profiles").select("id,username,econet_number,status,created_at", { count: "exact" }).order("created_at", { ascending: false }).limit(100),
     db.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending"),
     db.from("challenges").select("id,code,title,stake,status,creator_id,created_at").order("created_at", { ascending: false }).limit(100),
@@ -104,6 +104,36 @@ export async function POST(request: Request) {
       const { error } = await db.from("challenges").update({ status, updated_at: new Date().toISOString() }).eq("id", String(body.id));
       if (error) throw error;
       await db.from("admin_audit_log").insert({ actor_id: user.id, action: "challenge_status_" + status, target_type: "challenges", target_id: String(body.id) });
+      return NextResponse.json({ ok: true });
+    }
+
+
+    if (action === "admin_grant" || action === "admin_role" || action === "admin_revoke") {
+      if (role !== "founder") return NextResponse.json({ error: "Only the founder can manage administrator access." }, { status: 403 });
+      const targetId = String(body.user_id ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(targetId) || targetId === user.id) return NextResponse.json({ error: "Choose a valid different player account." }, { status: 400 });
+      const { data: target } = await db.from("admin_users").select("role").eq("user_id", targetId).maybeSingle();
+      if (target?.role === "founder") return NextResponse.json({ error: "Founder access cannot be changed here." }, { status: 403 });
+      if (action === "admin_revoke") {
+        const { error } = await db.from("admin_users").delete().eq("user_id", targetId);
+        if (error) throw error;
+      } else {
+        const nextRole = String(body.role ?? "support");
+        if (!["super_admin", "finance", "support", "moderator"].includes(nextRole)) return NextResponse.json({ error: "Invalid administrator role." }, { status: 400 });
+        const { error } = await db.from("admin_users").upsert({ user_id: targetId, role: nextRole, active: true, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+        if (error) throw error;
+      }
+      await db.from("admin_audit_log").insert({ actor_id: user.id, action, target_type: "admin_users", target_id: targetId, details: { role: body.role ?? null } });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === "ticket_status") {
+      if (!["founder", "super_admin", "support"].includes(role)) return NextResponse.json({ error: "Your role cannot manage support tickets." }, { status: 403 });
+      const status = String(body.status);
+      if (!["open", "in_progress", "resolved", "closed"].includes(status)) return NextResponse.json({ error: "Invalid ticket status." }, { status: 400 });
+      const { error } = await db.from("support_tickets").update({ status, updated_at: new Date().toISOString() }).eq("id", String(body.id));
+      if (error) throw error;
+      await db.from("admin_audit_log").insert({ actor_id: user.id, action: "ticket_status_" + status, target_type: "support_tickets", target_id: String(body.id) });
       return NextResponse.json({ ok: true });
     }
 
