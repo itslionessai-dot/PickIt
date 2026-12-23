@@ -7,14 +7,18 @@ import BannerStrip from "@/app/components/banner-strip";
 
 type View = "home" | "login" | "register" | "rules";
 
-const econetPattern = /^(?:\+263|0)?7[78][0-9]{7}$/;
+const econetPattern = /^07[78][0-9]{7}$/;
+
+function normalizeEconetInput(value: string) {
+  let digits = value.replace(/\D/g, "");
+  if (digits.startsWith("263")) digits = "0" + digits.slice(3);
+  else if (digits.length === 9 && /^[78]/.test(digits)) digits = "0" + digits;
+  return digits.slice(0, 10);
+}
 
 function normalizeEconet(value: string) {
-  const digits = value.replace(/[\s()-]/g, "");
-  if (digits.startsWith("+263")) return digits;
-  if (digits.startsWith("0")) return "+263" + digits.slice(1);
-  if (digits.startsWith("263")) return "+" + digits;
-  return "+263" + digits;
+  const local = normalizeEconetInput(value);
+  return "+263" + local.slice(1);
 }
 
 function phoneLoginEmail(phone: string) {
@@ -150,7 +154,7 @@ export default function HomePage() {
           <form className="auth-card" onSubmit={submitAccount}>
             <div className="auth-card-head"><span className="form-kicker">{view === "register" ? "NEW PLAYER" : "PLAYER ACCESS"}</span><h2>{view === "register" ? "Create account" : "Welcome back"}</h2><p>{view === "register" ? "A few details to get you started." : "Enter your details to continue."}</p></div>
             {view === "register" && <label>Username<input value={username} onChange={e => setUsername(e.target.value)} placeholder="Choose a username" autoComplete="username" minLength={3} maxLength={24} /></label>}
-            <label>Econet mobile number<div className="phone-field"><span>🇿🇼 +263</span><input value={phone} onChange={e => setPhone(normalizeEconetInput(e.target.value))} placeholder="0771234567" inputMode="numeric" autoComplete="tel" maxLength={12} /></div><small>Enter 9 digits after 263 (77 or 78 plus seven digits). If you type 263, PickIt converts it to the local 0 prefix automatically. No SMS code is sent.</small></label>
+            <label>Econet mobile number<div className="phone-field"><span>🇿🇼 ZW</span><input value={phone} onChange={e => setPhone(normalizeEconetInput(e.target.value))} placeholder="0771234567" inputMode="numeric" autoComplete="tel" maxLength={12} /></div><small>Enter 9 digits after the local 0 (077 or 078). If you type the international prefix 263, PickIt converts it to 0 automatically. No SMS code is sent.</small></label>
             <label>6-digit PIN<div className="pin-field"><input value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="••••••" inputMode="numeric" type={showPin ? "text" : "password"} autoComplete={view === "register" ? "new-password" : "current-password"} maxLength={6} /><button type="button" onClick={() => setShowPin(!showPin)}>{showPin ? "HIDE" : "SHOW"}</button></div></label>
             {notice && <div className="form-notice" role="status">{notice}</div>}
             <button className="btn btn-primary submit-btn" type="submit" disabled={busy}>{busy ? "PLEASE WAIT…" : view === "register" ? "Create my account ↗" : "Log in ↗"}</button>
