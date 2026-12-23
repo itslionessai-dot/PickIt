@@ -68,11 +68,11 @@ export function legalMoves(board:Board,side:Side,onlyFrom?:[number,number],conti
   }
   return moves;
 }
-export function applyMove(board:Board,move:Move):Board {
+export function applyMove(board:Board,move:Move,completeTurn=true):Board {
   const next=clone(board),[fr,fc]=move.from,[tr,tc]=move.to,piece=next[fr][fc];
   if(!piece)return next;
   next[fr][fc]=null;for(const [r,c] of move.captured)next[r][c]=null;
-  const crowned=(piece.side==="red"&&tr===0)||(piece.side==="black"&&tr===9);
+  const crowned=completeTurn&&((piece.side==="red"&&tr===0)||(piece.side==="black"&&tr===9));
   next[tr][tc]={...piece,king:piece.king||crowned};return next;
 }
 export function countPieces(board:Board){return {red:board.flat().filter(p=>p?.side==="red").length,black:board.flat().filter(p=>p?.side==="black").length};}
