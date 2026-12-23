@@ -6,20 +6,23 @@ Set these in Vercel → Project → Settings → Environment Variables (Producti
 
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY` — copy the server-only secret key from Supabase → Project Settings → API Keys. Never add a `NEXT_PUBLIC_` prefix and never commit it to GitHub.
-- `FOUNDER_ADMIN_BOOTSTRAP_SECRET` — already created in Vercel for the first founder bootstrap.
+- `SUPABASE_SERVICE_ROLE_KEY` — REQUIRED. Add the server-only secret key from Supabase → Project Settings → API Keys. It is currently missing from the Vercel project. Never add a `NEXT_PUBLIC_` prefix and never commit it to GitHub.
+- `FOUNDER_ADMIN_BOOTSTRAP_SECRET` — REQUIRED. The Vercel variable currently exists but its value is blank. Set a strong random secret (at least 32 characters) before founder bootstrap.
 
 The Supabase service role variable is required by server-side admin, banner, support and challenge endpoints. Without it those endpoints cannot run.
 
-## Phone + PIN sign-in
+## Econet number + PIN sign-in (no SMS or email delivery)
 
-In Supabase → Authentication → Sign In / Providers → Phone:
-1. Enable Phone authentication.
-2. If the product is to operate without SMS codes, turn off phone confirmation. If phone confirmation remains enabled, configure a real SMS provider and complete the code confirmation flow.
-3. Keep password authentication enabled. PickIt stores no readable PIN in its own tables; Supabase Auth handles credentials.
-4. The application validates Econet 077/078 ranges in the browser and again in the database profile trigger.
+PickIt presents a phone-number-and-PIN form. Internally, it maps the normalized Econet number to a private email-shaped Supabase Auth identity at `@phone.pickit.co.zw`. Players do not enter an email address, and PickIt does not send SMS or email codes.
 
-A six-digit numeric PIN is convenient but weaker than a longer password. Supabase Auth's throttling is important; do not disable abuse protection.
+In Supabase → Authentication → Sign In / Providers:
+1. Enable the **Email** provider.
+2. Turn **Confirm email** OFF so signup returns a session without sending an email.
+3. Keep password sign-in enabled. Do not enable the Phone provider or configure an SMS gateway for this flow.
+4. The signup request stores the real normalized Econet number in auth user metadata; the database profile trigger validates the 077/078 range and creates the pending player profile.
+5. Keep Supabase Auth rate limits and abuse protection enabled.
+
+Account recovery and phone-number ownership disputes must be handled by PickIt support/admin review. A six-digit numeric PIN is convenient but weaker than a longer password; never store PINs in application tables.
 
 ## Founder setup
 
