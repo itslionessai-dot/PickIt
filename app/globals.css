@@ -119,3 +119,15 @@
 @media(max-width:620px){.international-board{width:100%;padding:3px}.international-board .checker-piece{font-size:clamp(5px,1.6vw,9px);border-width:1px}.international-board .checker-piece.king{outline-width:1px;outline-offset:1px}}
 
 .turn-clock{margin-top:7px;color:#c6ff4d;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}.turn-clock.urgent{color:#ff7770;animation:clockPulse .7s infinite alternate}@keyframes clockPulse{to{opacity:.45}}
+
+
+/* Dashboard top-corner balance */
+.topbar-user { gap: 12px; }
+.topbar-balance { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; padding: 7px 11px; border: 1px solid rgba(122, 214, 155, .22); border-radius: 10px; background: rgba(40, 112, 70, .13); line-height: 1.15; }
+.topbar-balance small { color: #8da99a; font-size: 8px; font-weight: 800; letter-spacing: .13em; }
+.topbar-balance strong { margin-top: 4px; color: #a9f0bd; font-size: 13px; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) {
+  .topbar-balance { padding: 6px 8px; }
+  .topbar-balance strong { font-size: 11px; }
+  .topbar-user { gap: 7px; }
+}
