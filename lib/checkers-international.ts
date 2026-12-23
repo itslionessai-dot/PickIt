@@ -43,7 +43,7 @@ function capturePaths(board:Board,r:number,c:number,piece:Piece,used=new Set<str
   }
   return results;
 }
-export function legalMoves(board:Board,side:Side,onlyFrom?:[number,number],continuing=false,usedSquares:[number,number][]=[]):Move[] {
+export function legalMoves(board:Board,side:Side,onlyFrom?:[number,number],continuing=false,usedSquares:[number,number][]=[],allowIgnoringCapture=false):Move[] {
   const allPieces:[number,number,Piece][]=[];
   for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){const p=board[r][c];if(p?.side===side)allPieces.push([r,c,p]);}
   const selectedPieces=onlyFrom?allPieces.filter(([r,c])=>r===onlyFrom[0]&&c===onlyFrom[1]):allPieces;
