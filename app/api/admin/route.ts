@@ -65,21 +65,20 @@ export async function POST(request: Request) {
       if (!["founder", "super_admin", "moderator"].includes(role)) return NextResponse.json({ error: "Your role cannot manage banners." }, { status: 403 });
       const payload = {
         title: String(body.title ?? "").trim(),
-        kind: body.kind === "image" ? "image" : "text",
-        image_url: body.kind === "image" ? String(body.image_url ?? "").trim() : null,
-        body: body.kind === "text" ? String(body.body ?? "").trim() : null,
+        kind: "text",
+        image_url: null,
+        body: String(body.body ?? "").trim(),
         background: body.background === "blue" ? "blue" : "green",
         link_url: String(body.link_url ?? "").trim() || null,
-        starts_at: body.starts_at,
-        ends_at: body.ends_at,
+        starts_at: zimDate(body.starts_at),
+        ends_at: zimDate(body.ends_at),
         enabled: body.enabled !== false,
         created_by: user.id
       };
       if (!payload.title || !payload.starts_at || !payload.ends_at || new Date(payload.ends_at) <= new Date(payload.starts_at)) {
         return NextResponse.json({ error: "Add a title and a valid start/end period." }, { status: 400 });
       }
-      if (payload.kind === "image" && !/^https:\/\//i.test(payload.image_url ?? "")) return NextResponse.json({ error: "Image URL must start with https://." }, { status: 400 });
-      if (payload.kind === "text" && !payload.body) return NextResponse.json({ error: "Text banners need a message." }, { status: 400 });
+      if (!payload.body) return NextResponse.json({ error: "Text banners need a message." }, { status: 400 });
       if (payload.link_url && !/^https:\/\//i.test(payload.link_url)) return NextResponse.json({ error: "Banner links must start with https://." }, { status: 400 });
       const query = action === "banner_update"
         ? db.from("site_banners").update(payload).eq("id", String(body.id))
