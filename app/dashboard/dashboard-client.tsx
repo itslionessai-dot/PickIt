@@ -87,12 +87,18 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
     if (!selected || (row + col) % 2 === 0 || piece) return;
     const move = legalMoves(board, turn, selected, mustContinue, capturedThisTurn).find(candidate => candidate.to[0] === row && candidate.to[1] === col);
     if (!move) return;
-    const next = applyMove(board, move);
-    setBoard(next);
     const nextCaptured = [...capturedThisTurn, ...move.captured];
-    if (move.captured.length && legalMoves(next, turn, [row, col], true, nextCaptured).length > 0) {
-      setSelected([row, col]); setMustContinue(true); setCapturedThisTurn(nextCaptured); return;
+    let next: Board;
+    if (move.captured.length) {
+      const interim = applyMove(board, move, false);
+      if (legalMoves(interim, turn, [row, col], true, nextCaptured).length > 0) {
+        setBoard(interim); setSelected([row, col]); setMustContinue(true); setCapturedThisTurn(nextCaptured); return;
+      }
+      next = applyMove(board, move, true);
+    } else {
+      next = applyMove(board, move, true);
     }
+    setBoard(next);
     setSelected(null); setMustContinue(false); setCapturedThisTurn([]);
     const nextTurn: Side = turn === "red" ? "black" : "red";
     if (countPieces(next)[nextTurn] === 0 || legalMoves(next, nextTurn).length === 0) setWinner(turn);
