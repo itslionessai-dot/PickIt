@@ -76,3 +76,13 @@ export function applyMove(board:Board,move:Move,completeTurn=true):Board {
   next[tr][tc]={...piece,king:piece.king||crowned};return next;
 }
 export function countPieces(board:Board){return {red:board.flat().filter(p=>p?.side==="red").length,black:board.flat().filter(p=>p?.side==="black").length};}
+
+/** Returns every piece belonging to side that currently has at least one capture. */
+export function piecesWithAvailableCapture(board:Board,side:Side):[number,number][] {
+  const found:[number,number][]=[];
+  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+    const piece=board[r][c];
+    if(piece?.side===side && capturePaths(board,r,c,piece).length>0) found.push([r,c]);
+  }
+  return found;
+}
