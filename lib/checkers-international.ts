@@ -51,8 +51,8 @@ export function legalMoves(board:Board,side:Side,onlyFrom?:[number,number],conti
   const captureSource=continuing?selectedPieces:allPieces;
   const paths=captureSource.flatMap(([r,c,p])=>capturePaths(board,r,c,p).map(path=>({path,from:[r,c] as [number,number]})));
   if(paths.length){
-    const max=continuing?0:Math.max(...paths.map(x=>x.path.length));
-    return paths.filter(x=>continuing||x.path.length===max).filter(x=>!onlyFrom||(x.from[0]===onlyFrom[0]&&x.from[1]===onlyFrom[1])).map(x=>x.path[0]);
+    const max=Math.max(...paths.map(x=>x.path.length));
+    return paths.filter(x=>x.path.length===max).filter(x=>!onlyFrom||(x.from[0]===onlyFrom[0]&&x.from[1]===onlyFrom[1])).map(x=>x.path[0]);
   }
   if(continuing)return [];
   const moves:Move[]=[];
