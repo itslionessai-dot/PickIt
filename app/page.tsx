@@ -17,6 +17,11 @@ function normalizeEconet(value: string) {
   return "+263" + digits;
 }
 
+function phoneLoginEmail(phone: string) {
+  // Internal identity only; players never need an email address.
+  return `${phone.replace("+", "")}@phone.pickit.co.zw`.toLowerCase();
+}
+
 export default function HomePage() {
   const [view, setView] = useState<View>("home");
   const [phone, setPhone] = useState("");
