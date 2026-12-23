@@ -45,16 +45,18 @@ function capturePaths(board:Board,r:number,c:number,piece:Piece,used=new Set<str
   return results;
 }
 export function legalMoves(board:Board,side:Side,onlyFrom?:[number,number],continuing=false):Move[] {
-  const pieces:[number,number,Piece][]=[];
-  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){const p=board[r][c];if(p?.side===side&&(!onlyFrom||(onlyFrom[0]===r&&onlyFrom[1]===c)))pieces.push([r,c,p]);}
-  const paths=pieces.flatMap(([r,c,p])=>capturePaths(board,r,c,p).map(path=>({path,from:[r,c] as [number,number]})));
+  const allPieces:[number,number,Piece][]=[];
+  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){const p=board[r][c];if(p?.side===side)allPieces.push([r,c,p]);}
+  const selectedPieces=onlyFrom?allPieces.filter(([r,c])=>r===onlyFrom[0]&&c===onlyFrom[1]):allPieces;
+  const captureSource=continuing?selectedPieces:allPieces;
+  const paths=captureSource.flatMap(([r,c,p])=>capturePaths(board,r,c,p).map(path=>({path,from:[r,c] as [number,number]})));
   if(paths.length){
     const max=continuing?0:Math.max(...paths.map(x=>x.path.length));
-    return paths.filter(x=>continuing||x.path.length===max).map(x=>x.path[0]);
+    return paths.filter(x=>continuing||x.path.length===max).filter(x=>!onlyFrom||(x.from[0]===onlyFrom[0]&&x.from[1]===onlyFrom[1])).map(x=>x.path[0]);
   }
   if(continuing)return [];
   const moves:Move[]=[];
-  for(const [r,c,p] of pieces){
+  for(const [r,c,p] of selectedPieces){
     for(const [dr,dc] of directions){
       if(!p.king){
         if((side==="red"&&dr!==-1)||(side==="black"&&dr!==1))continue;
