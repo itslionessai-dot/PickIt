@@ -17,7 +17,7 @@ function capturePaths(board:Board,r:number,c:number,piece:Piece,used=new Set<str
   for(const [dr,dc] of directions){
     if(!piece.king){
       const er=r+dr, ec=c+dc, lr=r+2*dr, lc=c+2*dc;
-      if(!inside(lr,lc)||board[lr][lc]||!inside(er,ec))continue;
+      if(!inside(lr,lc)||board[lr][lc]||used.has(lr+","+lc)||!inside(er,ec))continue;
       const enemy=board[er][ec], key=er+","+ec;
       if(!enemy||enemy.side===piece.side||used.has(key))continue;
       const next=clone(board); next[r][c]=null; next[er][ec]=null;
@@ -28,12 +28,12 @@ function capturePaths(board:Board,r:number,c:number,piece:Piece,used=new Set<str
       if(tail.length) for(const path of tail)results.push([step,...path]); else results.push([step]);
     } else {
       let nr=r+dr,nc=c+dc;
-      while(inside(nr,nc)&&!board[nr][nc]){nr+=dr;nc+=dc;}
+      while(inside(nr,nc)&&!board[nr][nc]&&!used.has(nr+","+nc)){nr+=dr;nc+=dc;}
       if(!inside(nr,nc))continue;
       const enemy=board[nr][nc], key=nr+","+nc;
       if(!enemy||enemy.side===piece.side||used.has(key))continue;
       const er=nr,ec=nc; nr+=dr;nc+=dc;
-      while(inside(nr,nc)&&!board[nr][nc]){
+      while(inside(nr,nc)&&!board[nr][nc]&&!used.has(nr+","+nc)){
         const next=clone(board);next[r][c]=null;next[er][ec]=null;next[nr][nc]={...piece};
         const tail=capturePaths(next,nr,nc,next[nr][nc]!,new Set([...used,key]));
         const step:Move={from:[r,c],to:[nr,nc],captured:[[er,ec]]};
