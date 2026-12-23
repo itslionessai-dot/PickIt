@@ -117,3 +117,5 @@
 .international-board .checker-square.selected{box-shadow:inset 0 0 0 3px #c6ff4d}
 .checkers-rules li{margin:0 0 10px;line-height:1.55}
 @media(max-width:620px){.international-board{width:100%;padding:3px}.international-board .checker-piece{font-size:clamp(5px,1.6vw,9px);border-width:1px}.international-board .checker-piece.king{outline-width:1px;outline-offset:1px}}
+
+.turn-clock{margin-top:7px;color:#c6ff4d;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}.turn-clock.urgent{color:#ff7770;animation:clockPulse .7s infinite alternate}@keyframes clockPulse{to{opacity:.45}}
