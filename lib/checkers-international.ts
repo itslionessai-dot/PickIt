@@ -1,0 +1,76 @@
+export type Side = "red" | "black";
+export type Piece = { side: Side; king: boolean };
+export type Board = (Piece | null)[][];
+export type Move = { from: [number, number]; to: [number, number]; captured: [number, number][] };
+const SIZE = 10;
+const directions: [number, number][] = [[-1,-1],[-1,1],[1,-1],[1,1]];
+const inside = (r:number,c:number) => r>=0 && r<SIZE && c>=0 && c<SIZE;
+const clone = (b:Board):Board => b.map(row=>row.map(p=>p?{...p}:null));
+export function initialBoard(): Board {
+  const b:Board=Array.from({length:SIZE},()=>Array(SIZE).fill(null));
+  for(let r=0;r<4;r++) for(let c=0;c<SIZE;c++) if((r+c)%2===1)b[r][c]={side:"black",king:false};
+  for(let r=6;r<10;r++) for(let c=0;c<SIZE;c++) if((r+c)%2===1)b[r][c]={side:"red",king:false};
+  return b;
+}
+function capturePaths(board:Board,r:number,c:number,piece:Piece,used=new Set<string>()):Move[][] {
+  const results:Move[][]=[];
+  for(const [dr,dc] of directions){
+    if(!piece.king){
+      const er=r+dr, ec=c+dc, lr=r+2*dr, lc=c+2*dc;
+      if(!inside(lr,lc)||board[lr][lc]||!inside(er,ec))continue;
+      const enemy=board[er][ec], key=er+","+ec;
+      if(!enemy||enemy.side===piece.side||used.has(key))continue;
+      const next=clone(board); next[r][c]=null; next[er][ec]=null;
+      const crowned=(piece.side==="red"&&lr===0)||(piece.side==="black"&&lr===9);
+      next[lr][lc]={side:piece.side,king:piece.king||crowned};
+      const tail=capturePaths(next,lr,lc,next[lr][lc]!,new Set([...used,key]));
+      const step:Move={from:[r,c],to:[lr,lc],captured:[[er,ec]]};
+      if(tail.length) for(const path of tail)results.push([step,...path]); else results.push([step]);
+    } else {
+      let nr=r+dr,nc=c+dc;
+      while(inside(nr,nc)&&!board[nr][nc]){nr+=dr;nc+=dc;}
+      if(!inside(nr,nc))continue;
+      const enemy=board[nr][nc], key=nr+","+nc;
+      if(!enemy||enemy.side===piece.side||used.has(key))continue;
+      const er=nr,ec=nc; nr+=dr;nc+=dc;
+      while(inside(nr,nc)&&!board[nr][nc]){
+        const next=clone(board);next[r][c]=null;next[er][ec]=null;next[nr][nc]={...piece};
+        const tail=capturePaths(next,nr,nc,next[nr][nc]!,new Set([...used,key]));
+        const step:Move={from:[r,c],to:[nr,nc],captured:[[er,ec]]};
+        if(tail.length)for(const path of tail)results.push([step,...path]);else results.push([step]);
+        nr+=dr;nc+=dc;
+      }
+    }
+  }
+  return results;
+}
+export function legalMoves(board:Board,side:Side,onlyFrom?:[number,number],continuing=false):Move[] {
+  const pieces:[number,number,Piece][]=[];
+  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){const p=board[r][c];if(p?.side===side&&(!onlyFrom||(onlyFrom[0]===r&&onlyFrom[1]===c)))pieces.push([r,c,p]);}
+  const paths=pieces.flatMap(([r,c,p])=>capturePaths(board,r,c,p).map(path=>({path,from:[r,c] as [number,number]})));
+  if(paths.length){
+    const max=continuing?0:Math.max(...paths.map(x=>x.path.length));
+    return paths.filter(x=>continuing||x.path.length===max).map(x=>x.path[0]);
+  }
+  if(continuing)return [];
+  const moves:Move[]=[];
+  for(const [r,c,p] of pieces){
+    for(const [dr,dc] of directions){
+      if(!p.king){
+        if((side==="red"&&dr!==-1)||(side==="black"&&dr!==1))continue;
+        const nr=r+dr,nc=c+dc;if(inside(nr,nc)&&!board[nr][nc])moves.push({from:[r,c],to:[nr,nc],captured:[]});
+      }else{
+        let nr=r+dr,nc=c+dc;while(inside(nr,nc)&&!board[nr][nc]){moves.push({from:[r,c],to:[nr,nc],captured:[]});nr+=dr;nc+=dc;}
+      }
+    }
+  }
+  return moves;
+}
+export function applyMove(board:Board,move:Move):Board {
+  const next=clone(board),[fr,fc]=move.from,[tr,tc]=move.to,piece=next[fr][fc];
+  if(!piece)return next;
+  next[fr][fc]=null;for(const [r,c] of move.captured)next[r][c]=null;
+  const crowned=(piece.side==="red"&&tr===0)||(piece.side==="black"&&tr===9);
+  next[tr][tc]={...piece,king:piece.king||crowned};return next;
+}
+export function countPieces(board:Board){return {red:board.flat().filter(p=>p?.side==="red").length,black:board.flat().filter(p=>p?.side==="black").length};}
