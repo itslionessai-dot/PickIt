@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { initialBoard, legalMoves, applyMove, countPieces, type Board, type Side } from "@/lib/checkers-international";
 
-type Profile = { username: string; status: string; econet_number: string; demo_balance: number };
+type Profile = { username: string; status: string; econet_number: string; demo_balance: number; role?: string };
 type Challenge = { id: string; code: string; title: string; description: string; stake: number; status: string; creator_side: string; created_at: string };
 type Tab = "overview" | "betting" | "checkers" | "games" | "wallet" | "support" | "profile";
 
@@ -17,13 +18,6 @@ const tabs: { id: Tab; label: string; icon: string }[] = [
   { id: "support", label: "Support", icon: "?" },
   { id: "profile", label: "Profile", icon: "○" },
 ];
-
-const initialBoard = () => {
-  const board: (null | { side: "red" | "black"; king: boolean })[][] = Array.from({ length: 8 }, () => Array(8).fill(null));
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) board[r][c] = { side: "black", king: false };
-  for (let r = 5; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) board[r][c] = { side: "red", king: false };
-  return board;
-};
 
 export default function DashboardClient({ profile }: { profile: Profile }) {
   const router = useRouter();
@@ -39,10 +33,10 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
   const [joinCode, setJoinCode] = useState("");
   const [supportSubject, setSupportSubject] = useState("");
   const [supportMessage, setSupportMessage] = useState("");
-  const [board, setBoard] = useState(initialBoard);
-  const [turn, setTurn] = useState<"red" | "black">("red");
+  const [board, setBoard] = useState<Board>(initialBoard);
+  const [turn, setTurn] = useState<Side>("red");
   const [selected, setSelected] = useState<[number, number] | null>(null);
-  const [captures, setCaptures] = useState({ red: 12, black: 12 });
+  const [mustContinue, setMustContinue] = useState(false);
 
   async function load() {
     const response = await fetch("/api/challenges");
@@ -86,22 +80,16 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
 
   function playSquare(row: number, col: number) {
     const piece = board[row][col];
-    if (piece && piece.side === turn) { setSelected([row, col]); return; }
+    if (piece?.side === turn) { if (!mustContinue) setSelected([row, col]); return; }
     if (!selected || (row + col) % 2 === 0 || piece) return;
-    const [fromRow, fromCol] = selected;
-    const moving = board[fromRow][fromCol];
-    if (!moving || moving.side !== turn) { setSelected(null); return; }
-    const direction = moving.king ? (turn === "red" ? [-1, 1] : [-1, 1]) : (turn === "red" ? [-1] : [1]);
-    const dr = row - fromRow, dc = col - fromCol;
-    const validStep = direction.includes(dr) && Math.abs(dc) === 1;
-    const midRow = fromRow + dr / 2, midCol = fromCol + dc / 2;
-    const opponent = Math.abs(dr) === 2 && Math.abs(dc) === 2 && board[midRow]?.[midCol]?.side === (turn === "red" ? "black" : "red");
-    if (!validStep && !opponent) return;
-    const next = board.map(line => line.slice());
-    next[row][col] = { ...moving, king: moving.king || (turn === "red" ? row === 0 : row === 7) };
-    next[fromRow][fromCol] = null;
-    if (opponent) { next[midRow][midCol] = null; setCaptures(old => ({ ...old, [turn]: old[turn] + 1 })); }
-    setBoard(next); setSelected(null); setTurn(turn === "red" ? "black" : "red");
+    const move = legalMoves(board, turn, selected, mustContinue).find(candidate => candidate.to[0] === row && candidate.to[1] === col);
+    if (!move) return;
+    const next = applyMove(board, move);
+    setBoard(next);
+    if (move.captured.length && legalMoves(next, turn, [row, col], true).length > 0) {
+      setSelected([row, col]); setMustContinue(true); return;
+    }
+    setSelected(null); setMustContinue(false); setTurn(turn === "red" ? "black" : "red");
   }
 
   async function signOut() { await supabase.auth.signOut(); router.push("/"); router.refresh(); }
@@ -133,7 +121,7 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
 
         {tab === "betting" && <><div className="page-intro"><span className="panel-kicker">GAME 01 / PICKIT</span><h1>Betting <span>challenges.</span></h1><p>Create a practice listing or explore available challenges. Real-money transactions are disabled.</p></div><div className="workspace-grid"><section className="panel-card"><div className="panel-kicker">CREATE A LISTING</div><h2>Set up a challenge</h2><p>Listings are recorded for demonstration and moderation only. No money is collected, reserved or paid.</p><form onSubmit={createChallenge} className="stack-form"><label>Challenge title<input value={title} onChange={e => setTitle(e.target.value)} minLength={3} maxLength={80} required placeholder="e.g. Weekend face-off"/></label><label>Details<textarea value={description} onChange={e => setDescription(e.target.value)} maxLength={500} placeholder="Describe the challenge terms clearly."/></label><div className="form-two"><label>Demo amount<select value={stake} onChange={e => setStake(e.target.value)}>{[1, 5, 10, 20, 30, 50].map(value => <option key={value} value={value}>$ {value}</option>)}</select></label><label>Your side<select value={side} onChange={e => setSide(e.target.value)}><option value="black">BLACK</option><option value="yellow">YELLOW</option></select></label></div><button className="btn btn-primary" disabled={busy || profile.status !== "active"}>{busy ? "Saving…" : "Publish practice listing ↗"}</button></form></section><section className="panel-card"><div className="panel-kicker">COMMUNITY BOARD</div><h2>Explore challenges</h2><div className="challenge-list">{items.length ? items.map(item => <article className="challenge-row" key={item.id}><div><strong>{item.title}</strong><small>{item.code} · {item.creator_side.toUpperCase()} · $ {item.stake}</small></div><span className={"challenge-status " + item.status}>{item.status.replaceAll("_", " ")}</span></article>) : <p className="empty-copy">No listings yet. Be the first to create one.</p>}</div><form className="stack-form join-form" onSubmit={joinChallenge}><label>Join with a six-letter code<input value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 6))} minLength={6} maxLength={6} required placeholder="ABCDEF"/></label><button className="btn btn-outline" disabled={busy || profile.status !== "active"}>Request to join ↗</button></form></section></div></>}
 
-        {tab === "checkers" && <><div className="page-intro"><span className="panel-kicker">GAME 02 / STRATEGY ARENA</span><h1>PickIt <span>Checkers.</span></h1><p>Sharpen your strategy. This practice board is playable locally while online matchmaking and all money features remain switched off.</p></div><div className="checkers-layout"><section className="panel-card checkers-panel"><div className="checkers-toolbar"><div><span className="panel-kicker">LOCAL PRACTICE</span><h2>{turn === "red" ? "Red" : "Black"} to move</h2></div><button className="btn btn-outline btn-small" onClick={() => { setBoard(initialBoard()); setTurn("red"); setSelected(null); setCaptures({ red: 12, black: 12 }); }}>Reset board ↻</button></div><div className="checkers-board" role="grid" aria-label="Checkers practice board">{board.map((line, row) => line.map((piece, col) => <button key={row + "-" + col} aria-label={"Row " + (row + 1) + " column " + (col + 1)} className={"checker-square " + ((row + col) % 2 ? "dark" : "light") + (selected?.[0] === row && selected?.[1] === col ? " selected" : "")} onClick={() => playSquare(row, col)}>{piece && <span className={"checker-piece " + piece.side + (piece.king ? " king" : "")}>{piece.king ? "♛" : ""}</span>}</button>))}</div><div className="board-legend"><span><i className="legend-red"/> Red · {captures.red} pieces</span><span><i className="legend-black"/> Black · {captures.black} pieces</span></div></section><aside className="checkers-info"><section className="panel-card"><span className="panel-kicker">MATCH STATUS</span><h2>Practice match</h2><p>Two players can take turns on this device. Online rooms, scheduled matches, readiness checks and server-managed clocks are not enabled yet.</p><div className="practice-status"><span className="online-dot"/> Practice mode active</div></section><section className="panel-card"><span className="panel-kicker">HOW TO PLAY</span><ul className="checkers-rules"><li>Move diagonally on dark squares.</li><li>Capture an opponent by jumping over their piece.</li><li>Reach the far edge to become a king.</li><li>Use Reset board to start a fresh game.</li></ul></section></aside></div></>}
+        {tab === "checkers" && <><div className="page-intro"><span className="panel-kicker">GAME 02 / STRATEGY ARENA</span><h1>PickIt <span>Checkers.</span></h1><p>International draughts on a 10×10 board: mandatory maximum captures, men capture forwards and backwards, flying kings, and multi-capture turns. This is local practice; online matchmaking remains off.</p></div><div className="checkers-layout"><section className="panel-card checkers-panel"><div className="checkers-toolbar"><div><span className="panel-kicker">INTERNATIONAL DRAUGHTS · 10×10</span><h2>{turn === "red" ? "Red" : "Black"} to move {mustContinue ? "· continue capture" : ""}</h2></div><button className="btn btn-outline btn-small" onClick={() => { setBoard(initialBoard()); setTurn("red"); setSelected(null); setMustContinue(false); }}>Reset board ↻</button></div><div className="checkers-board international-board" role="grid" aria-label="International draughts 10 by 10 board">{board.map((line, row) => line.map((piece, col) => <button key={row + "-" + col} aria-label={"Row " + (row + 1) + " column " + (col + 1)} className={"checker-square " + ((row + col) % 2 ? "dark" : "light") + (selected?.[0] === row && selected?.[1] === col ? " selected" : "")} onClick={() => playSquare(row, col)}>{piece && <span className={"checker-piece " + piece.side + (piece.king ? " king" : "")}>{piece.king ? "BOBO" : ""}</span>}</button>))}</div><div className="board-legend"><span><i className="legend-red"/> Red · {captures.red} pieces</span><span><i className="legend-black"/> Black · {captures.black} pieces</span></div></section><aside className="checkers-info"><section className="panel-card"><span className="panel-kicker">MATCH STATUS</span><h2>Practice match</h2><p>Two players can take turns on this device. Online rooms, scheduled matches, readiness checks and server-managed clocks are not enabled yet.</p><div className="practice-status"><span className="online-dot"/> Practice mode active</div></section><section className="panel-card"><span className="panel-kicker">HOW TO PLAY</span><ul className="checkers-rules"><li>10×10 board with 20 pieces per side; play only on dark squares.</li><li>Captures are compulsory; when several capture routes exist, you must take a route capturing the greatest number of pieces.</li><li>Men move one square forwards but capture diagonally forwards or backwards.</li><li>Kings, called <strong>Bobo</strong> in Zimbabwe, fly any distance diagonally and can land on any free square beyond a captured piece.</li><li>Continue with the same piece while another capture is available; a Bobo may turn between captures.</li></ul></section></aside></div></>}
 
         {tab === "games" && <><div className="page-intro"><span className="panel-kicker">YOUR RECORD</span><h1>My <span>games.</span></h1><p>Track challenge listings and activity connected to your account.</p></div><section className="panel-card"><h2>Challenge history</h2>{items.length ? items.map(item => <article className="activity-row" key={item.id}><span className="activity-mark">◈</span><div><strong>{item.title}</strong><small>{item.code} · {new Date(item.created_at).toLocaleString()}</small></div><span className={"challenge-status " + item.status}>{item.status.replaceAll("_", " ")}</span></article>) : <p className="empty-copy">No games or challenges yet.</p>}</section></>}
 
@@ -141,7 +129,7 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
 
         {tab === "support" && <><div className="page-intro"><span className="panel-kicker">WE ARE HERE TO HELP</span><h1>Player <span>support.</span></h1><p>Send a support request for account access, profile details or platform questions.</p></div><section className="panel-card support-panel"><h2>Contact PickIt support</h2><form className="stack-form" onSubmit={sendSupport}><label>Subject<input value={supportSubject} onChange={e => setSupportSubject(e.target.value)} minLength={3} maxLength={120} required/></label><label>Message<textarea value={supportMessage} onChange={e => setSupportMessage(e.target.value)} minLength={10} maxLength={3000} required/></label><button className="btn btn-primary" disabled={busy}>Send support request ↗</button></form></section></>}
 
-        {tab === "profile" && <><div className="page-intro"><span className="panel-kicker">YOUR DETAILS</span><h1>Player <span>profile.</span></h1><p>Review the account details associated with your PickIt profile.</p></div><section className="panel-card profile-details"><div><small>USERNAME</small><strong>{profile.username}</strong></div><div><small>ECONET NUMBER</small><strong>{profile.econet_number}</strong></div><div><small>ACCOUNT STATUS</small><strong>{profile.status}</strong></div><div><small>ACCOUNT TYPE</small><strong>Player</strong></div></section></>}
+        {tab === "profile" && <><div className="page-intro"><span className="panel-kicker">YOUR DETAILS</span><h1>Player <span>profile.</span></h1><p>Review the account details associated with your PickIt profile.</p></div><section className="panel-card profile-details"><div><small>USERNAME</small><strong>{profile.username}</strong></div><div><small>ECONET NUMBER</small><strong>{profile.econet_number}</strong></div><div><small>ACCOUNT STATUS</small><strong>{profile.status}</strong></div><div><small>ACCOUNT TYPE</small><strong>{profile.role === "admin" ? "Administrator" : "Player"}</strong></div></section></>}
 
         <footer className="player-footer"><span>© {new Date().getFullYear()} PICKIT · A CLAN TECH EXPERIENCE</span><div><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:betitforever@gmail.com">Contact</a><a href="/admin">Admin</a></div></footer>
       </section>
