@@ -56,7 +56,7 @@ export default function HomePage() {
         });
         if (error) throw error;
         if (data.session) router.push("/dashboard");
-        else setNotice("Your account request was received. If phone confirmation is enabled, complete the confirmation step sent by Supabase before logging in.");
+        else setNotice("Your account request was received. PickIt does not use SMS codes. If you are not signed in automatically, phone confirmation must be disabled in Supabase before you can log in.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ phone: mobile, password: pin });
         if (error) throw error;
@@ -65,7 +65,7 @@ export default function HomePage() {
     } catch (error) {
       const message = error instanceof Error ? error.message : "Account request could not be completed.";
       if (message.toLowerCase().includes("phone signups are disabled") || message.toLowerCase().includes("phone_provider_disabled")) {
-        setNotice("PickIt registration is blocked by a Supabase setting. Open Supabase → Authentication → Sign In / Providers → Phone, enable Phone, and save. Then retry your Econet number.");
+        setNotice("PickIt phone registration is not enabled yet. In Supabase → Authentication → Sign In / Providers → Phone, enable Phone and turn OFF phone confirmation (Auto Confirm Phone), then save and retry.");
       } else {
         setNotice(message);
       }
@@ -145,7 +145,7 @@ export default function HomePage() {
           <form className="auth-card" onSubmit={submitAccount}>
             <div className="auth-card-head"><span className="form-kicker">{view === "register" ? "NEW PLAYER" : "PLAYER ACCESS"}</span><h2>{view === "register" ? "Create account" : "Welcome back"}</h2><p>{view === "register" ? "A few details to get you started." : "Enter your details to continue."}</p></div>
             {view === "register" && <label>Username<input value={username} onChange={e => setUsername(e.target.value)} placeholder="Choose a username" autoComplete="username" minLength={3} maxLength={24} /></label>}
-            <label>Econet mobile number<div className="phone-field"><span>🇿🇼 +263</span><input value={phone} onChange={e => setPhone(e.target.value)} placeholder="77 123 4567" inputMode="tel" autoComplete="tel" /></div><small>Only Econet 077 and 078 numbers are accepted.</small></label>
+            <label>Econet mobile number<div className="phone-field"><span>🇿🇼 +263</span><input value={phone} onChange={e => setPhone(e.target.value)} placeholder="77 123 4567" inputMode="tel" autoComplete="tel" /></div><small>Only Econet 077 and 078 numbers are accepted. No SMS code is sent; contact support if you need help with an account-number dispute.</small></label>
             <label>6-digit PIN<div className="pin-field"><input value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="••••••" inputMode="numeric" type={showPin ? "text" : "password"} autoComplete={view === "register" ? "new-password" : "current-password"} maxLength={6} /><button type="button" onClick={() => setShowPin(!showPin)}>{showPin ? "HIDE" : "SHOW"}</button></div></label>
             {notice && <div className="form-notice" role="status">{notice}</div>}
             <button className="btn btn-primary submit-btn" type="submit" disabled={busy}>{busy ? "PLEASE WAIT…" : view === "register" ? "Create my account ↗" : "Log in ↗"}</button>
