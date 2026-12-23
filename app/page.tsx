@@ -39,7 +39,7 @@ export default function HomePage() {
     event.preventDefault();
     setNotice("");
     if (!phoneValid) {
-      setNotice("Use an Econet number only: 077 or 078, or +263 77 / +263 78.");
+      setNotice("Enter a valid 9-digit Econet number after the Zimbabwe prefix: 77 or 78 followed by seven digits.");
       return;
     }
     if (pin.length !== 6 || !/^\d{6}$/.test(pin)) {
@@ -150,7 +150,7 @@ export default function HomePage() {
           <form className="auth-card" onSubmit={submitAccount}>
             <div className="auth-card-head"><span className="form-kicker">{view === "register" ? "NEW PLAYER" : "PLAYER ACCESS"}</span><h2>{view === "register" ? "Create account" : "Welcome back"}</h2><p>{view === "register" ? "A few details to get you started." : "Enter your details to continue."}</p></div>
             {view === "register" && <label>Username<input value={username} onChange={e => setUsername(e.target.value)} placeholder="Choose a username" autoComplete="username" minLength={3} maxLength={24} /></label>}
-            <label>Econet mobile number<div className="phone-field"><span>🇿🇼 +263</span><input value={phone} onChange={e => setPhone(e.target.value)} placeholder="77 123 4567" inputMode="tel" autoComplete="tel" /></div><small>Only Econet 077 and 078 numbers are accepted. No SMS code is sent; contact support if you need help with an account-number dispute.</small></label>
+            <label>Econet mobile number<div className="phone-field"><span>🇿🇼 +263</span><input value={phone} onChange={e => setPhone(normalizeEconetInput(e.target.value))} placeholder="0771234567" inputMode="numeric" autoComplete="tel" maxLength={12} /></div><small>Enter 9 digits after 263 (77 or 78 plus seven digits). If you type 263, PickIt converts it to the local 0 prefix automatically. No SMS code is sent.</small></label>
             <label>6-digit PIN<div className="pin-field"><input value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="••••••" inputMode="numeric" type={showPin ? "text" : "password"} autoComplete={view === "register" ? "new-password" : "current-password"} maxLength={6} /><button type="button" onClick={() => setShowPin(!showPin)}>{showPin ? "HIDE" : "SHOW"}</button></div></label>
             {notice && <div className="form-notice" role="status">{notice}</div>}
             <button className="btn btn-primary submit-btn" type="submit" disabled={busy}>{busy ? "PLEASE WAIT…" : view === "register" ? "Create my account ↗" : "Log in ↗"}</button>
