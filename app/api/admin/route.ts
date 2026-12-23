@@ -31,7 +31,7 @@ export async function GET() {
     role === "founder" || role === "super_admin" || role === "finance"
       ? db.from("wallet_transactions").select("id,kind,amount,status,provider,created_at").order("created_at", { ascending: false }).limit(100)
       : Promise.resolve({ data: [], error: null }),
-    db.from("site_banners").select("*").order("created_at", { ascending: false }).limit(4),
+    db.from("site_banners").select("*").eq("kind", "text").order("created_at", { ascending: false }).limit(4),
     db.from("support_tickets").select("id,category,subject,status,created_at").order("created_at", { ascending: false }).limit(100),
     db.from("admin_audit_log").select("id,action,target_type,target_id,created_at").order("created_at", { ascending: false }).limit(50),
     db.from("admin_users").select("user_id,role,active,created_at").order("created_at", { ascending: true }),
