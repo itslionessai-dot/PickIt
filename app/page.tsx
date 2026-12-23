@@ -63,7 +63,12 @@ export default function HomePage() {
         router.push("/dashboard");
       }
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Account request could not be completed.");
+      const message = error instanceof Error ? error.message : "Account request could not be completed.";
+      if (message.toLowerCase().includes("phone signups are disabled") || message.toLowerCase().includes("phone_provider_disabled")) {
+        setNotice("PickIt registration is blocked by a Supabase setting. Open Supabase → Authentication → Sign In / Providers → Phone, enable Phone, and save. Then retry your Econet number.");
+      } else {
+        setNotice(message);
+      }
     } finally {
       setBusy(false);
     }
