@@ -37,7 +37,7 @@ export default function HomePage() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
 
-  const phoneValid = useMemo(() => econetPattern.test(phone.replace(/[\s()-]/g, "")), [phone]);
+  const phoneValid = useMemo(() => econetPattern.test(normalizeEconetInput(phone)), [phone]);
 
   async function submitAccount(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
