@@ -21,8 +21,7 @@ function capturePaths(board:Board,r:number,c:number,piece:Piece,used=new Set<str
       const enemy=board[er][ec], key=er+","+ec;
       if(!enemy||enemy.side===piece.side||used.has(key))continue;
       const next=clone(board); next[r][c]=null; next[er][ec]=null;
-      const crowned=(piece.side==="red"&&lr===0)||(piece.side==="black"&&lr===9);
-      next[lr][lc]={side:piece.side,king:piece.king||crowned};
+      next[lr][lc]={side:piece.side,king:piece.king};
       const tail=capturePaths(next,lr,lc,next[lr][lc]!,new Set([...used,key]));
       const step:Move={from:[r,c],to:[lr,lc],captured:[[er,ec]]};
       if(tail.length) for(const path of tail)results.push([step,...path]); else results.push([step]);
@@ -44,12 +43,13 @@ function capturePaths(board:Board,r:number,c:number,piece:Piece,used=new Set<str
   }
   return results;
 }
-export function legalMoves(board:Board,side:Side,onlyFrom?:[number,number],continuing=false):Move[] {
+export function legalMoves(board:Board,side:Side,onlyFrom?:[number,number],continuing=false,usedSquares:[number,number][]=[]):Move[] {
   const allPieces:[number,number,Piece][]=[];
   for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){const p=board[r][c];if(p?.side===side)allPieces.push([r,c,p]);}
   const selectedPieces=onlyFrom?allPieces.filter(([r,c])=>r===onlyFrom[0]&&c===onlyFrom[1]):allPieces;
   const captureSource=continuing?selectedPieces:allPieces;
-  const paths=captureSource.flatMap(([r,c,p])=>capturePaths(board,r,c,p).map(path=>({path,from:[r,c] as [number,number]})));
+  const used=new Set(usedSquares.map(([r,c])=>r+","+c));
+  const paths=captureSource.flatMap(([r,c,p])=>capturePaths(board,r,c,p,new Set(used)).map(path=>({path,from:[r,c] as [number,number]})));
   if(paths.length){
     const max=Math.max(...paths.map(x=>x.path.length));
     return paths.filter(x=>x.path.length===max).filter(x=>!onlyFrom||(x.from[0]===onlyFrom[0]&&x.from[1]===onlyFrom[1])).map(x=>x.path[0]);
