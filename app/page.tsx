@@ -50,22 +50,22 @@ export default function HomePage() {
     try {
       if (view === "register") {
         const { data, error } = await supabase.auth.signUp({
-          phone: mobile,
+          email: phoneLoginEmail(mobile),
           password: pin,
-          options: { data: { username: username.trim() } }
+          options: { data: { username: username.trim(), phone: mobile } }
         });
         if (error) throw error;
         if (data.session) router.push("/dashboard");
-        else setNotice("Your account request was received. PickIt does not use SMS codes. If you are not signed in automatically, phone confirmation must be disabled in Supabase before you can log in.");
+        else setNotice("Your account was created. If you are not signed in automatically, ask PickIt support to check the account confirmation settings.");
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ phone: mobile, password: pin });
+        const { error } = await supabase.auth.signInWithPassword({ email: phoneLoginEmail(mobile), password: pin });
         if (error) throw error;
         router.push("/dashboard");
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : "Account request could not be completed.";
-      if (message.toLowerCase().includes("phone signups are disabled") || message.toLowerCase().includes("phone_provider_disabled")) {
-        setNotice("PickIt phone registration is not enabled yet. In Supabase → Authentication → Sign In / Providers → Phone, enable Phone and turn OFF phone confirmation (Auto Confirm Phone), then save and retry.");
+      if (message.toLowerCase().includes("email signups are disabled") || message.toLowerCase().includes("signup is disabled")) {
+        setNotice("PickIt registration needs the Email provider enabled in Supabase. Email confirmation must be OFF; players will still use only their Econet number and PIN. No email or SMS is sent.");
       } else {
         setNotice(message);
       }
