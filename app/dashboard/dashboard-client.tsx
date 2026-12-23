@@ -1,1 +1,150 @@
-"use client";import {useEffect,useState} from "react";import {useRouter} from "next/navigation";import {createClient} from "@/lib/supabase/client";type Profile={username:string;status:string;econet_number:string;demo_balance:number};type Challenge={id:string;code:string;title:string;description:string;stake:number;status:string;creator_side:string;created_at:string};export default function DashboardClient({profile}:{profile:Profile}){const router=useRouter();const supabase=createClient();const [items,setItems]=useState<Challenge[]>([]);const [title,setTitle]=useState("");const [description,setDescription]=useState("");const [stake,setStake]=useState("1");const [side,setSide]=useState("black");const [notice,setNotice]=useState("");const [busy,setBusy]=useState(false);const [joinCode,setJoinCode]=useState("");const [supportSubject,setSupportSubject]=useState("");const [supportMessage,setSupportMessage]=useState("");async function load(){const r=await fetch("/api/challenges");const d=await r.json();if(r.ok)setItems(d.challenges??[])}useEffect(()=>{load()},[]);async function createChallenge(e:React.FormEvent){e.preventDefault();setBusy(true);setNotice("");try{const r=await fetch("/api/challenges",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,description,stake:Number(stake),side})});const d=await r.json();if(!r.ok)throw new Error(d.error);setNotice(d.note+" Code: "+d.challenge.code);setTitle("");setDescription("");await load()}catch(err){setNotice(err instanceof Error?err.message:"Could not create challenge.")}finally{setBusy(false)}}async function joinChallenge(e:React.FormEvent){e.preventDefault();setBusy(true);setNotice("");try{const r=await fetch("/api/challenges/join",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:joinCode})});const d=await r.json();if(!r.ok)throw new Error(d.error);setNotice(d.message);setJoinCode("");await load()}catch(err){setNotice(err instanceof Error?err.message:"Could not join challenge.")}finally{setBusy(false)}}async function sendSupport(e:React.FormEvent){e.preventDefault();setBusy(true);try{const r=await fetch("/api/support",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({category:"other",subject:supportSubject,message:supportMessage})});const d=await r.json();if(!r.ok)throw new Error(d.error);setNotice(d.message);setSupportSubject("");setSupportMessage("")}catch(err){setNotice(err instanceof Error?err.message:"Could not send support request.")}finally{setBusy(false)}}async function signOut(){await supabase.auth.signOut();router.push("/");router.refresh()}return <div className="workspace-inner"><header className="workspace-head"><a className="footer-brand" href="/">pick<span>it.</span></a><div><span className="workspace-greeting">WELCOME BACK, {profile.username.toUpperCase()}</span><button className="btn btn-quiet" onClick={signOut}>Sign out</button></div></header><section className="workspace-hero"><div><div className="eyebrow">PLAYER SPACE / ZIMBABWE</div><h1>Your game.<br/><span>Your people.</span></h1><p>Make a challenge, share your code and keep your P2P match organised.</p></div><div className="account-tile"><span>ACCOUNT STATUS</span><strong className={profile.status==="active"?"status-good":"status-wait"}>{profile.status.toUpperCase()}</strong><small>{profile.econet_number}</small></div></section>{profile.status!=="active"&&<div className="notice-panel">Your account is awaiting administrator approval. You can explore the platform, but challenge creation is locked until your account is approved.</div>}<div className="workspace-grid"><section className="panel-card"><div className="panel-kicker">NEW FACE-OFF</div><h2>Create a challenge</h2><p>Choose your side and set the challenge amount. This is currently a practice/challenge record only: no funds are collected, reserved or paid.</p><form onSubmit={createChallenge} className="stack-form"><label>Challenge title<input value={title} onChange={e=>setTitle(e.target.value)} minLength={3} maxLength={80} required placeholder="e.g. Weekend face-off"/></label><label>Details<textarea value={description} onChange={e=>setDescription(e.target.value)} maxLength={500} placeholder="Describe the challenge terms clearly."/></label><div className="form-two"><label>Challenge amount<select value={stake} onChange={e=>setStake(e.target.value)}>{[1,5,10,20,30,50].map(v=><option key={v} value={v}>{"$"+v}</option>)}</select></label><label>Your side<select value={side} onChange={e=>setSide(e.target.value)}><option value="black">BLACK</option><option value="yellow">YELLOW</option></select></label></div><button className="btn btn-primary" disabled={busy||profile.status!=="active"}>{busy?"Submitting…":"Submit challenge ↗"}</button>{notice&&<div className="form-notice">{notice}</div>}</form></section><section className="panel-card"><div className="panel-kicker">COMMUNITY BOARD</div><h2>Find a challenge</h2><div className="challenge-list">{items.length?items.map(c=><article className="challenge-row" key={c.id}><div><strong>{c.title}</strong><small>CODE {c.code} · {c.creator_side.toUpperCase()} · {"$"+c.stake}</small></div><span className={"challenge-status "+c.status}>{c.status.replace("_"," ")}</span></article>):<p className="empty-copy">No challenges are listed yet. Create the first one.</p>}</div><form className="stack-form join-form" onSubmit={joinChallenge}><label>Join with a six-letter code<input value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z]/g,"").slice(0,6))} minLength={6} maxLength={6} required placeholder="ABCDEF"/></label><button className="btn btn-outline" disabled={busy||profile.status!=="active"}>Request to join ↗</button></form></section></div><section className="panel-card support-panel"><div className="panel-kicker">PLAYER SUPPORT</div><h2>Need a hand?</h2><form className="stack-form" onSubmit={sendSupport}><label>Subject<input value={supportSubject} onChange={e=>setSupportSubject(e.target.value)} minLength={3} maxLength={120} required/></label><label>Message<textarea value={supportMessage} onChange={e=>setSupportMessage(e.target.value)} minLength={10} maxLength={3000} required/></label><button className="btn btn-outline" disabled={busy}>Send support request</button></form></section><section className="workspace-foot"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:betitforever@gmail.com">Support · betitforever@gmail.com</a><span>Support line: 0711325702</span></section></div>}
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+
+type Profile = { username: string; status: string; econet_number: string; demo_balance: number };
+type Challenge = { id: string; code: string; title: string; description: string; stake: number; status: string; creator_side: string; created_at: string };
+type Tab = "overview" | "betting" | "checkers" | "games" | "wallet" | "support" | "profile";
+
+const tabs: { id: Tab; label: string; icon: string }[] = [
+  { id: "overview", label: "Overview", icon: "⌂" },
+  { id: "betting", label: "Betting", icon: "◈" },
+  { id: "checkers", label: "Checkers", icon: "▦" },
+  { id: "games", label: "My games", icon: "▣" },
+  { id: "wallet", label: "Wallet", icon: "◇" },
+  { id: "support", label: "Support", icon: "?" },
+  { id: "profile", label: "Profile", icon: "○" },
+];
+
+const initialBoard = () => {
+  const board: (null | { side: "red" | "black"; king: boolean })[][] = Array.from({ length: 8 }, () => Array(8).fill(null));
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) board[r][c] = { side: "black", king: false };
+  for (let r = 5; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) board[r][c] = { side: "red", king: false };
+  return board;
+};
+
+export default function DashboardClient({ profile }: { profile: Profile }) {
+  const router = useRouter();
+  const supabase = useMemo(() => createClient(), []);
+  const [tab, setTab] = useState<Tab>("overview");
+  const [items, setItems] = useState<Challenge[]>([]);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [stake, setStake] = useState("1");
+  const [side, setSide] = useState("black");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [joinCode, setJoinCode] = useState("");
+  const [supportSubject, setSupportSubject] = useState("");
+  const [supportMessage, setSupportMessage] = useState("");
+  const [board, setBoard] = useState(initialBoard);
+  const [turn, setTurn] = useState<"red" | "black">("red");
+  const [selected, setSelected] = useState<[number, number] | null>(null);
+  const [captures, setCaptures] = useState({ red: 12, black: 12 });
+
+  async function load() {
+    const response = await fetch("/api/challenges");
+    const data = await response.json();
+    if (response.ok) setItems(data.challenges ?? []);
+  }
+  useEffect(() => { void load(); }, []);
+
+  async function createChallenge(event: React.FormEvent) {
+    event.preventDefault(); setBusy(true); setNotice("");
+    try {
+      const response = await fetch("/api/challenges", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, description, stake: Number(stake), side }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      setNotice(data.note + " Code: " + data.challenge.code);
+      setTitle(""); setDescription(""); await load();
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Could not create challenge."); }
+    finally { setBusy(false); }
+  }
+
+  async function joinChallenge(event: React.FormEvent) {
+    event.preventDefault(); setBusy(true); setNotice("");
+    try {
+      const response = await fetch("/api/challenges/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: joinCode }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      setNotice(data.message); setJoinCode(""); await load();
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Could not join challenge."); }
+    finally { setBusy(false); }
+  }
+
+  async function sendSupport(event: React.FormEvent) {
+    event.preventDefault(); setBusy(true); setNotice("");
+    try {
+      const response = await fetch("/api/support", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ category: "other", subject: supportSubject, message: supportMessage }) });
+      const data = await response.json(); if (!response.ok) throw new Error(data.error);
+      setNotice(data.message); setSupportSubject(""); setSupportMessage("");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Could not send support request."); }
+    finally { setBusy(false); }
+  }
+
+  function playSquare(row: number, col: number) {
+    const piece = board[row][col];
+    if (piece && piece.side === turn) { setSelected([row, col]); return; }
+    if (!selected || (row + col) % 2 === 0 || piece) return;
+    const [fromRow, fromCol] = selected;
+    const moving = board[fromRow][fromCol];
+    if (!moving || moving.side !== turn) { setSelected(null); return; }
+    const direction = moving.king ? (turn === "red" ? [-1, 1] : [-1, 1]) : (turn === "red" ? [-1] : [1]);
+    const dr = row - fromRow, dc = col - fromCol;
+    const validStep = direction.includes(dr) && Math.abs(dc) === 1;
+    const midRow = fromRow + dr / 2, midCol = fromCol + dc / 2;
+    const opponent = Math.abs(dr) === 2 && Math.abs(dc) === 2 && board[midRow]?.[midCol]?.side === (turn === "red" ? "black" : "red");
+    if (!validStep && !opponent) return;
+    const next = board.map(line => line.slice());
+    next[row][col] = { ...moving, king: moving.king || (turn === "red" ? row === 0 : row === 7) };
+    next[fromRow][fromCol] = null;
+    if (opponent) { next[midRow][midCol] = null; setCaptures(old => ({ ...old, [turn]: old[turn] + 1 })); }
+    setBoard(next); setSelected(null); setTurn(turn === "red" ? "black" : "red");
+  }
+
+  async function signOut() { await supabase.auth.signOut(); router.push("/"); router.refresh(); }
+  const activeGames = items.filter(item => ["open", "active", "pending_review"].includes(item.status)).length;
+
+  return <main className="workspace dashboard-v2">
+    <div className="dashboard-frame">
+      <aside className="player-sidebar">
+        <a className="player-brand" href="/"><span className="brand-icon">P</span><span>pick<span>it</span><i>.</i></span></a>
+        <div className="sidebar-caption">PLAYER MENU</div>
+        <nav className="player-nav" aria-label="Player navigation">
+          {tabs.map(item => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => { setTab(item.id); setNotice(""); }}><span className="nav-icon">{item.icon}</span>{item.label}{item.id === "checkers" && <em>NEW</em>}</button>)}
+        </nav>
+        <div className="sidebar-bottom"><div className="sidebar-status"><span className="online-dot" /> Account {profile.status}</div><button className="sidebar-signout" onClick={signOut}>↗ Sign out</button></div>
+      </aside>
+
+      <section className="player-main">
+        <header className="player-topbar"><div><span className="mobile-brand">PICKIT</span><span className="breadcrumb">PLAYER SPACE <b>/</b> {tabs.find(item => item.id === tab)?.label.toUpperCase()}</span></div><div className="topbar-user"><span className="avatar">{profile.username.slice(0, 1).toUpperCase()}</span><span>{profile.username}</span></div></header>
+
+        {notice && <div className="player-notice" role="status">{notice}<button onClick={() => setNotice("")}>×</button></div>}
+        {profile.status !== "active" && <div className="notice-panel">Your account is awaiting administrator approval. You can explore PickIt, but account-controlled activities remain locked until approval.</div>}
+
+        {tab === "overview" && <>
+          <section className="player-welcome"><div><div className="eyebrow"><span className="pulse" /> YOUR PICKIT SPACE</div><h1>Welcome back,<br/><span>{profile.username}.</span></h1><p>Your place for competitive play. Choose a game, explore challenges and keep track of your activity.</p></div><div className="welcome-mark">P<span>.</span></div></section>
+          <div className="overview-metrics"><article><small>ACCOUNT STATUS</small><strong className="metric-green">{profile.status.toUpperCase()}</strong><span>Player account</span></article><article><small>AVAILABLE DEMO BALANCE</small><strong>$ {Number(profile.demo_balance || 0).toFixed(2)}</strong><span>Practice credits only · no cash value</span></article><article><small>OPEN CHALLENGES</small><strong>{activeGames}</strong><span>Community listings</span></article></div>
+          <div className="game-launch-grid"><button className="game-launch betting-launch" onClick={() => setTab("betting")}><span className="launch-icon">◈</span><span className="launch-kicker">GAME 01</span><strong>PickIt Betting</strong><small>Explore the challenge board</small><b>Open betting ↗</b></button><button className="game-launch checkers-launch" onClick={() => setTab("checkers")}><span className="launch-icon">▦</span><span className="launch-kicker">GAME 02 · NEW</span><strong>PickIt Checkers</strong><small>Play a classic strategy game</small><b>Open checkers ↗</b></button></div>
+          <section className="player-section"><div className="section-heading"><div><span className="panel-kicker">YOUR ACTIVITY</span><h2>Recent challenges</h2></div><button className="text-action" onClick={() => setTab("games")}>View all ↗</button></div>{items.slice(0, 4).length ? items.slice(0, 4).map(item => <article className="activity-row" key={item.id}><span className="activity-mark">◈</span><div><strong>{item.title}</strong><small>{item.code} · {new Date(item.created_at).toLocaleString()}</small></div><span className={"challenge-status " + item.status}>{item.status.replaceAll("_", " ")}</span></article>) : <p className="empty-copy">Your activity will appear here when you join or create a challenge.</p>}</section>
+        </>}
+
+        {tab === "betting" && <><div className="page-intro"><span className="panel-kicker">GAME 01 / PICKIT</span><h1>Betting <span>challenges.</span></h1><p>Create a practice listing or explore available challenges. Real-money transactions are disabled.</p></div><div className="workspace-grid"><section className="panel-card"><div className="panel-kicker">CREATE A LISTING</div><h2>Set up a challenge</h2><p>Listings are recorded for demonstration and moderation only. No money is collected, reserved or paid.</p><form onSubmit={createChallenge} className="stack-form"><label>Challenge title<input value={title} onChange={e => setTitle(e.target.value)} minLength={3} maxLength={80} required placeholder="e.g. Weekend face-off"/></label><label>Details<textarea value={description} onChange={e => setDescription(e.target.value)} maxLength={500} placeholder="Describe the challenge terms clearly."/></label><div className="form-two"><label>Demo amount<select value={stake} onChange={e => setStake(e.target.value)}>{[1, 5, 10, 20, 30, 50].map(value => <option key={value} value={value}>$ {value}</option>)}</select></label><label>Your side<select value={side} onChange={e => setSide(e.target.value)}><option value="black">BLACK</option><option value="yellow">YELLOW</option></select></label></div><button className="btn btn-primary" disabled={busy || profile.status !== "active"}>{busy ? "Saving…" : "Publish practice listing ↗"}</button></form></section><section className="panel-card"><div className="panel-kicker">COMMUNITY BOARD</div><h2>Explore challenges</h2><div className="challenge-list">{items.length ? items.map(item => <article className="challenge-row" key={item.id}><div><strong>{item.title}</strong><small>{item.code} · {item.creator_side.toUpperCase()} · $ {item.stake}</small></div><span className={"challenge-status " + item.status}>{item.status.replaceAll("_", " ")}</span></article>) : <p className="empty-copy">No listings yet. Be the first to create one.</p>}</div><form className="stack-form join-form" onSubmit={joinChallenge}><label>Join with a six-letter code<input value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 6))} minLength={6} maxLength={6} required placeholder="ABCDEF"/></label><button className="btn btn-outline" disabled={busy || profile.status !== "active"}>Request to join ↗</button></form></section></div></>}
+
+        {tab === "checkers" && <><div className="page-intro"><span className="panel-kicker">GAME 02 / STRATEGY ARENA</span><h1>PickIt <span>Checkers.</span></h1><p>Sharpen your strategy. This practice board is playable locally while online matchmaking and all money features remain switched off.</p></div><div className="checkers-layout"><section className="panel-card checkers-panel"><div className="checkers-toolbar"><div><span className="panel-kicker">LOCAL PRACTICE</span><h2>{turn === "red" ? "Red" : "Black"} to move</h2></div><button className="btn btn-outline btn-small" onClick={() => { setBoard(initialBoard()); setTurn("red"); setSelected(null); setCaptures({ red: 12, black: 12 }); }}>Reset board ↻</button></div><div className="checkers-board" role="grid" aria-label="Checkers practice board">{board.map((line, row) => line.map((piece, col) => <button key={row + "-" + col} aria-label={"Row " + (row + 1) + " column " + (col + 1)} className={"checker-square " + ((row + col) % 2 ? "dark" : "light") + (selected?.[0] === row && selected?.[1] === col ? " selected" : "")} onClick={() => playSquare(row, col)}>{piece && <span className={"checker-piece " + piece.side + (piece.king ? " king" : "")}>{piece.king ? "♛" : ""}</span>}</button>))}</div><div className="board-legend"><span><i className="legend-red"/> Red · {captures.red} pieces</span><span><i className="legend-black"/> Black · {captures.black} pieces</span></div></section><aside className="checkers-info"><section className="panel-card"><span className="panel-kicker">MATCH STATUS</span><h2>Practice match</h2><p>Two players can take turns on this device. Online rooms, scheduled matches, readiness checks and server-managed clocks are not enabled yet.</p><div className="practice-status"><span className="online-dot"/> Practice mode active</div></section><section className="panel-card"><span className="panel-kicker">HOW TO PLAY</span><ul className="checkers-rules"><li>Move diagonally on dark squares.</li><li>Capture an opponent by jumping over their piece.</li><li>Reach the far edge to become a king.</li><li>Use Reset board to start a fresh game.</li></ul></section></aside></div></>}
+
+        {tab === "games" && <><div className="page-intro"><span className="panel-kicker">YOUR RECORD</span><h1>My <span>games.</span></h1><p>Track challenge listings and activity connected to your account.</p></div><section className="panel-card"><h2>Challenge history</h2>{items.length ? items.map(item => <article className="activity-row" key={item.id}><span className="activity-mark">◈</span><div><strong>{item.title}</strong><small>{item.code} · {new Date(item.created_at).toLocaleString()}</small></div><span className={"challenge-status " + item.status}>{item.status.replaceAll("_", " ")}</span></article>) : <p className="empty-copy">No games or challenges yet.</p>}</section></>}
+
+        {tab === "wallet" && <><div className="page-intro"><span className="panel-kicker">ACCOUNT FINANCE</span><h1>Your <span>wallet.</span></h1><p>Payment services are deliberately disabled until your merchant credentials and required approvals are ready.</p></div><div className="wallet-disabled"><div className="wallet-symbol">◇</div><span className="panel-kicker">PAYMENTS DISABLED</span><h2>Wallet services are offline</h2><p>Deposits, withdrawals, cash balances and prize settlement cannot be used right now. Your displayed demo balance is for practice only and has no cash value.</p><div className="payment-flags"><span>Deposits <b>false</b></span><span>Withdrawals <b>false</b></span><span>Payonify <b>false</b></span></div></div></>}
+
+        {tab === "support" && <><div className="page-intro"><span className="panel-kicker">WE ARE HERE TO HELP</span><h1>Player <span>support.</span></h1><p>Send a support request for account access, profile details or platform questions.</p></div><section className="panel-card support-panel"><h2>Contact PickIt support</h2><form className="stack-form" onSubmit={sendSupport}><label>Subject<input value={supportSubject} onChange={e => setSupportSubject(e.target.value)} minLength={3} maxLength={120} required/></label><label>Message<textarea value={supportMessage} onChange={e => setSupportMessage(e.target.value)} minLength={10} maxLength={3000} required/></label><button className="btn btn-primary" disabled={busy}>Send support request ↗</button></form></section></>}
+
+        {tab === "profile" && <><div className="page-intro"><span className="panel-kicker">YOUR DETAILS</span><h1>Player <span>profile.</span></h1><p>Review the account details associated with your PickIt profile.</p></div><section className="panel-card profile-details"><div><small>USERNAME</small><strong>{profile.username}</strong></div><div><small>ECONET NUMBER</small><strong>{profile.econet_number}</strong></div><div><small>ACCOUNT STATUS</small><strong>{profile.status}</strong></div><div><small>ACCOUNT TYPE</small><strong>Player</strong></div></section></>}
+
+        <footer className="player-footer"><span>© {new Date().getFullYear()} PICKIT · A CLAN TECH EXPERIENCE</span><div><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:betitforever@gmail.com">Contact</a><a href="/admin">Admin</a></div></footer>
+      </section>
+    </div>
+  </main>;
+}
