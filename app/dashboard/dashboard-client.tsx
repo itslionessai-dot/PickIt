@@ -38,14 +38,26 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
   const [selected, setSelected] = useState<[number, number] | null>(null);
   const [mustContinue, setMustContinue] = useState(false);
   const [capturedThisTurn, setCapturedThisTurn] = useState<[number, number][]>([]);
-  const [winner, setWinner] = useState<Side | null>(null);\n  const [secondsLeft, setSecondsLeft] = useState(60);
+  const [winner, setWinner] = useState<Side | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState(60);
 
   async function load() {
     const response = await fetch("/api/challenges");
     const data = await response.json();
     if (response.ok) setItems(data.challenges ?? []);
   }
-  useEffect(() => { void load(); }, []);\n\n  useEffect(() => {\n    if (winner) return;\n    const clock = window.setInterval(() => {\n      setSecondsLeft(current => {\n        if (current <= 1) { setWinner(turn === "red" ? "black" : "red"); return 0; }\n        return current - 1;\n      });\n    }, 1000);\n    return () => window.clearInterval(clock);\n  }, [turn, winner]);
+  useEffect(() => { void load(); }, []);
+
+  useEffect(() => {
+    if (winner) return;
+    const clock = window.setInterval(() => {
+      setSecondsLeft(current => {
+        if (current <= 1) { setWinner(turn === "red" ? "black" : "red"); return 0; }
+        return current - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(clock);
+  }, [turn, winner]);
 
   async function createChallenge(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setNotice("");
@@ -87,7 +99,8 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
     if (!selected || (row + col) % 2 === 0 || piece) return;
     const move = legalMoves(board, turn, selected, mustContinue, capturedThisTurn, !mustContinue).find(candidate => candidate.to[0] === row && candidate.to[1] === col);
     if (!move) return;
-    const punishmentPieces = !mustContinue && move.captured.length === 0 ? piecesWithAvailableCapture(board, turn) : [];\n    const nextCaptured = [...capturedThisTurn, ...move.captured];
+    const punishmentPieces = !mustContinue && move.captured.length === 0 ? piecesWithAvailableCapture(board, turn) : [];
+    const nextCaptured = [...capturedThisTurn, ...move.captured];
     let next: Board;
     if (move.captured.length) {
       const interim = applyMove(board, move, false);
@@ -98,8 +111,13 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
     } else {
       next = applyMove(board, move, true);
     }
+    if (punishmentPieces.length) {
+      for (const [pr, pc] of punishmentPieces) next[pr][pc] = null;
+      setNotice("PUNISHMENT: You ignored an available capture. " + punishmentPieces.length + " piece(s) that could capture have been removed.");
+    }
     setBoard(next);
     setSelected(null); setMustContinue(false); setCapturedThisTurn([]);
+    setSecondsLeft(60);
     const nextTurn: Side = turn === "red" ? "black" : "red";
     if (countPieces(next)[nextTurn] === 0 || legalMoves(next, nextTurn).length === 0) setWinner(turn);
     setTurn(nextTurn);
