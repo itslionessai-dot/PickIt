@@ -23,10 +23,10 @@ export async function GET() {
   const ctx = await context();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
   const { db, role } = ctx;
-  const [players, pending, challenges, openChallenges, wallet, banners, tickets, audit, admins, entries] = await Promise.all([
-    db.from("profiles").select("id,username,econet_number,status,created_at", { count: "exact" }).order("created_at", { ascending: false }).limit(100),
+  const [players, pending, challenges, openChallenges, wallet, banners, tickets, audit, admins] = await Promise.all([
+    db.from("profiles").select("id,username,econet_number,status,wallet_balance,created_at", { count: "exact" }).order("created_at", { ascending: false }).limit(100),
     db.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending"),
-    db.from("challenges").select("id,code,title,stake,status,creator_id,created_at").order("created_at", { ascending: false }).limit(100),
+    db.from("challenges").select("id,code,title,stake,status,creator_id,created_at").neq("status", "pending_review").order("created_at", { ascending: false }).limit(100),
     db.from("challenges").select("id", { count: "exact", head: true }).eq("status", "open"),
     role === "founder" || role === "super_admin" || role === "finance"
       ? db.from("wallet_transactions").select("id,kind,amount,status,provider,created_at").order("created_at", { ascending: false }).limit(100)
@@ -35,7 +35,6 @@ export async function GET() {
     db.from("support_tickets").select("id,category,subject,status,created_at").order("created_at", { ascending: false }).limit(100),
     db.from("admin_audit_log").select("id,action,target_type,target_id,created_at").order("created_at", { ascending: false }).limit(50),
     db.from("admin_users").select("user_id,role,active,created_at").order("created_at", { ascending: true }),
-    db.from("challenge_entries").select("id,challenge_id,user_id,side,status,created_at").order("created_at", { ascending: false }).limit(100)
   ]);
   return NextResponse.json({
     role,
@@ -49,7 +48,6 @@ export async function GET() {
     tickets: tickets.data ?? [],
     audit: audit.data ?? [],
     admins: admins.data ?? [],
-    entries: entries.data ?? []
   });
 }
 
@@ -105,6 +103,36 @@ export async function POST(request: Request) {
       if (error) throw error;
       await db.from("admin_audit_log").insert({ actor_id: user.id, action: "player_status_" + status, target_type: "profiles", target_id: String(body.id) });
       return NextResponse.json({ ok: true });
+    }
+
+
+    if (action === "player_delete") {
+      if (role !== "founder") return NextResponse.json({ error: "Only the founder can permanently delete player accounts." }, { status: 403 });
+      const targetId = String(body.id ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(targetId) || targetId === user.id) return NextResponse.json({ error: "Choose a valid player account. Your own founder account cannot be deleted here." }, { status: 400 });
+      const { data: targetAdmin } = await db.from("admin_users").select("role").eq("user_id", targetId).maybeSingle();
+      if (targetAdmin?.role === "founder") return NextResponse.json({ error: "A founder account cannot be deleted from the player manager." }, { status: 403 });
+      const { error } = await db.auth.admin.deleteUser(targetId);
+      if (error) throw error;
+      await db.from("admin_audit_log").insert({ actor_id: user.id, action: "player_delete", target_type: "auth.users", target_id: targetId });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === "admin_fund") {
+      if (!["founder", "super_admin", "finance"].includes(role)) return NextResponse.json({ error: "Your role cannot fund player wallets." }, { status: 403 });
+      const targetId = String(body.id ?? "");
+      const amount = Number(body.amount);
+      if (!/^[0-9a-f-]{36}$/i.test(targetId) || !Number.isFinite(amount) || amount <= 0 || amount > 1000000) {
+        return NextResponse.json({ error: "Enter a valid player and funding amount." }, { status: 400 });
+      }
+      const { data: balance, error } = await db.rpc("admin_credit_wallet", {
+        p_user_id: targetId,
+        p_amount: amount,
+        p_note: String(body.note ?? "Free administrator funding").slice(0, 160)
+      });
+      if (error) throw error;
+      await db.from("admin_audit_log").insert({ actor_id: user.id, action: "admin_fund", target_type: "profiles", target_id: targetId, details: { amount, wallet_balance: balance } });
+      return NextResponse.json({ ok: true, wallet_balance: balance });
     }
 
     if (action === "challenge_status") {
