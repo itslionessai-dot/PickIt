@@ -2,7 +2,7 @@
 import {useEffect,useState} from "react";
 import {useRouter} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
-type Data={role:string;players:any[];playerCount:number;pendingCount:number;challenges:any[];openChallengeCount:number;wallet:any[];banners:any[];tickets:any[];audit:any[];admins:any[];entries:any[]};
+type Data={role:string;players:any[];playerCount:number;pendingCount:number;challenges:any[];openChallengeCount:number;wallet:any[];banners:any[];tickets:any[];audit:any[];admins:any[];};
 const blank:any={title:"",kind:"text",body:"",background:"green",link_url:"",starts_at:"",ends_at:"",enabled:true};
 export default function AdminClient(){const [data,setData]=useState<Data|null>(null);const [tab,setTab]=useState("overview");const [form,setForm]=useState<any>(blank);const [notice,setNotice]=useState("");const [busy,setBusy]=useState(false);const [secret,setSecret]=useState("");const [denied,setDenied]=useState(false);const [staffUser,setStaffUser]=useState("");const [staffRole,setStaffRole]=useState("support");const [fundAmounts,setFundAmounts]=useState<Record<string,string>>({});const router=useRouter();
 async function load(){const r=await fetch("/api/admin");const d=await r.json();if(!r.ok){setNotice(d.error||"Admin access denied.");setDenied(r.status===403);return;}setDenied(false);setData(d);}
