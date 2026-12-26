@@ -45,7 +45,7 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
   async function load() {
     const response = await fetch("/api/challenges");
     const data = await response.json();
-    if (response.ok) setItems(data.challenges ?? []);
+    if (response.ok) setItems((data.challenges ?? []).filter((item: Challenge) => item.status !== "pending_review"));
   }
   useEffect(() => { void load(); }, []);
 
