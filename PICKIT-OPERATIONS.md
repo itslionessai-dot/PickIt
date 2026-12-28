@@ -58,3 +58,22 @@ Email: betitforever@gmail.com
 Phone: 0711325702
 
 The Terms and Privacy pages are operational drafts and require Zimbabwe-specific legal review before commercial real-money launch.
+
+
+## Linkwa integration (production setup)
+
+The PickIt Linkwa integration is being added on the `linkwa-integration` branch. The production API base URL is:
+
+`https://linkwa.co.zw/api/v1/third-party`
+
+Set these server-only Vercel Production variables before enabling deposits:
+
+- `LINKWA_BASE_URL` — production Third-Party API base URL.
+- `LINKWA_API_KEY` — production Bearer token; never expose it to browser code or commit it.
+- `LINKWA_ENABLED=true` — enables Linkwa checkout creation.
+- `REAL_MONEY_FEATURES_ENABLED=true` — enables live-money wallet functionality only after the full flow has been verified.
+- `SUPABASE_SERVICE_ROLE_KEY` — required by the server-side wallet integration; ensure its value is populated.
+
+The integration creates a pending PickIt deposit, sends the player to Linkwa checkout, then verifies the payment against Linkwa's status endpoint before crediting the wallet. The database credit operation is atomic and idempotent. Do not enable either feature flag until the production API key is installed and the checkout/return flow has been tested.
+
+The Linkwa webhook is not yet configured in PickIt. Obtain Linkwa's exact webhook event payload and signature header/verification instructions before registering a production webhook URL. Until then, payment confirmation uses the authenticated return flow and Linkwa's server-side status endpoint.
