@@ -216,6 +216,13 @@ export async function POST(request: Request) {
           cache: "no-store"
         });
         const result = await response.json().catch(() => ({}));
+        if (!response.ok && (response.status >= 500 || response.status === 408 || response.status === 429)) {
+          await db.from("wallet_transactions").update({
+            metadata: { ...tx.metadata, payout_state: "submission_unknown", payout_http_status: response.status, payout_error: String(result?.message ?? "Linkwa response was inconclusive; reconcile before retrying.").slice(0, 240) },
+            updated_at: new Date().toISOString()
+          }).eq("id", transactionId).eq("status", "processing");
+          return NextResponse.json({ error: "Linkwa returned an inconclusive response. The reserved balance remains held until the payout is reconciled; do not retry yet." }, { status: 502 });
+        }
         if (!response.ok) {
           const { error: releaseError } = await db.rpc("pickit_linkwa_release_withdrawal", {
             p_transaction_id: transactionId,
