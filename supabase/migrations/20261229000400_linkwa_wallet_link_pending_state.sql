@@ -1,0 +1,1 @@
+alter table public.linkwa_wallet_links alter column external_wallet_id drop not null;
