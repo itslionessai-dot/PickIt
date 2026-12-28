@@ -50,7 +50,7 @@ In `/admin` → Banners:
 - New challenges are submitted for review. An administrator can approve or cancel them.
 - A challenge can have only one opponent request in the pending/accepted state.
 - Support tickets and admin actions are recorded for review.
-- The wallet/payment admin area is read-only. Payonify checkout, deposits, withdrawals and real-money settlement are not activated by this release. Keep `PAYONIFY_ENABLED=false` and `REAL_MONEY_FEATURES_ENABLED=false` until applicable gaming authorization and Payonify merchant/payout approvals are verified.
+- Deposits are being moved to Lango and remain disabled until the exact checkout API and signed/verified payment callback are implemented and tested. Withdrawals use manual processing: funds are reserved when requested, approved finance staff pay the destination outside PickIt, then mark the request completed. Rejecting a request returns the reserved funds to the player's balance.
 
 ## Support
 
@@ -60,20 +60,16 @@ Phone: 0711325702
 The Terms and Privacy pages are operational drafts and require Zimbabwe-specific legal review before commercial real-money launch.
 
 
-## Linkwa integration (production setup)
+## Lango deposits and manual withdrawals
 
-The PickIt Linkwa integration is being added on the `linkwa-integration` branch. The production API base URL is:
+Lango is the selected deposit provider. Configure these server-only production variables in Vercel:
 
-`https://linkwa.co.zw/api/v1/third-party`
+- `LANGO_BASE_URL=https://api.lango.co.zw/v1`
+- `LANGO_API_KEY`
+- `LANGO_WEBHOOK_SECRET`
+- `LANGO_ENABLED=false` until the checkout and payment verification callback are implemented and tested.
+- `REAL_MONEY_FEATURES_ENABLED=false` until end-to-end payment and wallet tests pass.
 
-Set these server-only Vercel Production variables before enabling deposits:
+Manual withdrawals are implemented separately from the deposit provider. The player supplies a receiving method and destination, PickIt reserves the requested balance, and only Founder, Super Admin or Finance staff can mark a request paid or reject it. A rejection releases the reserved funds. Mark a request paid only after the transfer has actually been sent.
 
-- `LINKWA_BASE_URL` — production Third-Party API base URL.
-- `LINKWA_API_KEY` — production Bearer token; never expose it to browser code or commit it.
-- `LINKWA_ENABLED=true` — enables Linkwa checkout creation.
-- `REAL_MONEY_FEATURES_ENABLED=true` — enables live-money wallet functionality only after the full flow has been verified.
-- `SUPABASE_SERVICE_ROLE_KEY` — required by the server-side wallet integration; ensure its value is populated.
-
-The integration creates a pending PickIt deposit, sends the player to Linkwa checkout, then verifies the payment against Linkwa's status endpoint before crediting the wallet. The database credit operation is atomic and idempotent. Do not enable either feature flag until the production API key is installed and the checkout/return flow has been tested.
-
-The Linkwa webhook is not yet configured in PickIt. Obtain Linkwa's exact webhook event payload and signature header/verification instructions before registering a production webhook URL. Until then, payment confirmation uses the authenticated return flow and Linkwa's server-side status endpoint.
+The exact Lango create-payment and callback contract must be used for the deposit adapter; do not enable deposits or credit wallets based only on the browser return page.
