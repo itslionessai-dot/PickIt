@@ -82,6 +82,12 @@ export async function POST(request: Request) {
       }
     }
 
+    const { error: pendingSaveError } = await db.from("linkwa_wallet_links").upsert({
+      user_id: user.id, external_user_id: externalUserId, external_wallet_id: null,
+      phone_number: phone, status: "pending", updated_at: new Date().toISOString()
+    }, { onConflict: "user_id" });
+    if (pendingSaveError) throw pendingSaveError;
+
     const walletResponse = await fetch(`${baseUrl}/wallets`, {
       method: "POST", headers,
       body: JSON.stringify({ phone_number: phone, external_user_id: externalUserId }),
@@ -90,6 +96,12 @@ export async function POST(request: Request) {
     const walletResult = await walletResponse.json().catch(() => ({}));
     const externalWalletId = findString(walletResult, ["external_wallet_id"]);
     if (!walletResponse.ok || !externalWalletId) {
+      if (walletResult?.requires_registration) {
+        return NextResponse.json({
+          requires_registration: true,
+          error: "This number is not registered on SmileCash yet. It needs Linkwa's identity and OTP onboarding before it can receive payouts."
+        }, { status: 422 });
+      }
       return NextResponse.json({ error: String(walletResult?.message ?? "Linkwa could not link a wallet. Confirm that the mobile number has an eligible Linkwa wallet.").slice(0, 240) }, { status: 502 });
     }
 
