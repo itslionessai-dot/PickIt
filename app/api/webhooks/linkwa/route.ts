@@ -97,6 +97,32 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Payment amount does not match the PickIt deposit." }, { status: 409 });
   }
 
+  // Verify the signed event against Linkwa's authenticated status endpoint before crediting.
+  const baseUrl = process.env.LINKWA_BASE_URL?.replace(/\\/+$/, "");
+  const apiKey = process.env.LINKWA_API_KEY;
+  const shortUrl = String(transaction.metadata?.short_url ?? "");
+  if (!baseUrl || !apiKey || !shortUrl) {
+    return NextResponse.json({ error: "Linkwa status verification is not configured for this deposit." }, { status: 503 });
+  }
+  try {
+    const statusResponse = await fetch(
+      `${baseUrl}/payment-links/${encodeURIComponent(shortUrl)}/payments/${encodeURIComponent(paymentReference)}/status`,
+      { headers: { Accept: "application/json", Authorization: `Bearer ${apiKey}` }, cache: "no-store" }
+    );
+    const verified = await statusResponse.json().catch(() => ({}));
+    if (!statusResponse.ok) return NextResponse.json({ error: "Could not independently verify the Linkwa payment yet." }, { status: 502 });
+    if (String(verified?.status ?? "").toUpperCase() !== "PAID" ||
+        String(verified?.payment_reference ?? paymentReference) !== paymentReference ||
+        String(verified?.short_url ?? shortUrl) !== shortUrl ||
+        String(verified?.currency_code ?? "").toUpperCase() !== "USD" ||
+        Math.round(Number(verified?.amount) * 100) !== Math.round(amount * 100)) {
+      return NextResponse.json({ error: "Linkwa status details do not match the signed payment event." }, { status: 409 });
+    }
+  } catch (error) {
+    console.error("Linkwa status verification request failed:", error);
+    return NextResponse.json({ error: "Could not reach Linkwa to verify the payment." }, { status: 502 });
+  }
+
   const { data: creditResult, error: creditError } = await db.rpc("pickit_linkwa_credit_deposit", {
     p_transaction_id: transaction.id,
     p_provider_reference: paymentReference,
