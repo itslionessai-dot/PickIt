@@ -86,7 +86,7 @@ begin
          provider_reference = p_provider_reference,
          metadata = metadata || coalesce(p_verification, '{}'::jsonb)
                     || jsonb_build_object(
-                         'verified_by', 'linkwa_status_api',
+                         'verified_by', coalesce(p_verification->>'verified_by', 'linkwa_status_api'),
                          'verified_at', now()
                        ),
          updated_at = now()
