@@ -217,11 +217,15 @@ export async function POST(request: Request) {
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) {
-          await db.from("wallet_transactions").update({
-            status: "failed",
-            metadata: { ...tx.metadata, payout_state: "rejected_by_provider", payout_http_status: response.status, payout_error: String(result?.message ?? "Linkwa rejected the payout.").slice(0, 240), payout_response: result },
-            updated_at: new Date().toISOString()
-          }).eq("id", transactionId).eq("status", "processing");
+          const { error: releaseError } = await db.rpc("pickit_linkwa_release_withdrawal", {
+            p_transaction_id: transactionId,
+            p_reason: String(result?.message ?? "Linkwa rejected the payout.").slice(0, 240),
+            p_details: { payout_http_status: response.status, payout_error: String(result?.message ?? "Linkwa rejected the payout.").slice(0, 240), payout_response: result }
+          });
+          if (releaseError) {
+            console.error("Could not release rejected Linkwa withdrawal:", releaseError.message);
+            return NextResponse.json({ error: "Linkwa rejected the payout, but PickIt could not automatically release the reserved balance. Contact support." }, { status: 500 });
+          }
           await db.from("admin_audit_log").insert({ actor_id: user.id, action: "linkwa_withdrawal_rejected", target_type: "wallet_transactions", target_id: transactionId, details: { amount: tx.amount, http_status: response.status } });
           return NextResponse.json({ error: String(result?.message ?? "Linkwa rejected the payout. The reserved amount has been released.").slice(0, 240) }, { status: 502 });
         }
