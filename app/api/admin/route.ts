@@ -202,7 +202,7 @@ export async function POST(request: Request) {
         .eq("id", transactionId).eq("status", "pending").select("id").maybeSingle();
       if (claimError || !claimed) return NextResponse.json({ error: "Another administrator has already started this payout." }, { status: 409 });
 
-      const baseUrl = process.env.LINKWA_BASE_URL?.replace(/\\/+$/, "");
+      const baseUrl = process.env.LINKWA_BASE_URL?.replace(/\/+$/, "");
       const apiKey = process.env.LINKWA_API_KEY;
       if (!baseUrl || !apiKey) {
         await db.from("wallet_transactions").update({ metadata: { ...tx.metadata, payout_state: "submission_error", payout_error: "Linkwa configuration missing." }, updated_at: new Date().toISOString() }).eq("id", transactionId);
