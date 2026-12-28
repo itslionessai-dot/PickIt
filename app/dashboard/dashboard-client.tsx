@@ -31,6 +31,10 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
   const [side, setSide] = useState("black");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [linkwaEnabled, setLinkwaEnabled] = useState(false);
+  const [depositAmount, setDepositAmount] = useState("1.00");
+  const [depositNotice, setDepositNotice] = useState("");
+  const [depositBusy, setDepositBusy] = useState(false);
   const [joinCode, setJoinCode] = useState("");
   const [supportSubject, setSupportSubject] = useState("");
   const [supportMessage, setSupportMessage] = useState("");
@@ -47,7 +51,13 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
     const data = await response.json();
     if (response.ok) setItems((data.challenges ?? []).filter((item: Challenge) => item.status !== "pending_review"));
   }
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    void load();
+    void fetch("/api/payments/linkwa/config", { cache: "no-store" })
+      .then(response => response.json())
+      .then(data => setLinkwaEnabled(Boolean(data.enabled)))
+      .catch(() => setLinkwaEnabled(false));
+  }, []);
 
   useEffect(() => {
     if (winner) return;
@@ -70,6 +80,26 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
       setTitle(""); setDescription(""); await load();
     } catch (error) { setNotice(error instanceof Error ? error.message : "Could not create challenge."); }
     finally { setBusy(false); }
+  }
+
+  async function startLinkwaDeposit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setDepositBusy(true);
+    setDepositNotice("");
+    try {
+      const response = await fetch("/api/payments/linkwa/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount: Number(depositAmount) })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Could not start your deposit.");
+      if (!data.checkout_url) throw new Error("Linkwa did not return a checkout URL.");
+      window.location.assign(data.checkout_url);
+    } catch (error) {
+      setDepositNotice(error instanceof Error ? error.message : "Could not start your deposit.");
+      setDepositBusy(false);
+    }
   }
 
   async function joinChallenge(event: React.FormEvent) {
@@ -158,7 +188,7 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
 
         {tab === "games" && <><div className="page-intro"><span className="panel-kicker">YOUR RECORD</span><h1>My <span>games.</span></h1><p>Track challenge listings and activity connected to your account.</p></div><section className="panel-card"><h2>Challenge history</h2>{items.length ? items.map(item => <article className="activity-row" key={item.id}><span className="activity-mark">◈</span><div><strong>{item.title}</strong><small>{item.code} · {new Date(item.created_at).toLocaleString()}</small></div><span className={"challenge-status " + item.status}>{item.status.replaceAll("_", " ")}</span></article>) : <p className="empty-copy">No games or challenges yet.</p>}</section></>}
 
-        {tab === "wallet" && <><div className="page-intro"><span className="panel-kicker">ACCOUNT FINANCE</span><h1>Your <span>wallet.</span></h1><p>Payment services are currently disabled. When deposits and withdrawals are enabled, they will only be processed through the Econet account number registered on your profile. That account number is permanent and cannot be changed.</p></div><div className="wallet-disabled"><div className="wallet-symbol">◇</div><span className="panel-kicker">PAYMENTS DISABLED</span><h2>Wallet services are offline</h2><p>Deposits, withdrawals, cash balances and prize settlement cannot be used right now. Your displayed demo balance is for practice only and has no cash value.</p><div className="payment-flags"><span>Deposits <b>false</b></span><span>Withdrawals <b>false</b></span><span>Payonify <b>false</b></span></div></div></>}
+        {tab === "wallet" && <><div className="page-intro"><span className="panel-kicker">ACCOUNT FINANCE</span><h1>Your <span>wallet.</span></h1><p>View your PickIt wallet and deposit through Linkwa when the live payment integration is enabled. Withdrawals remain unavailable until separately configured.</p></div><section className="panel-card"><div className="profile-details"><div><small>AVAILABLE WALLET BALANCE</small><strong>$ {Number(profile.wallet_balance || 0).toFixed(2)}</strong></div><div><small>PAYMENT PROVIDER</small><strong>Linkwa · USD</strong></div></div>{linkwaEnabled ? <form className="stack-form" onSubmit={startLinkwaDeposit}><label>Deposit amount (USD)<input type="number" min="1" max="500" step="0.01" required value={depositAmount} onChange={event => setDepositAmount(event.target.value)} /></label><small>Minimum $1.00 · Maximum $500.00. Your wallet is credited only after Linkwa confirms the exact amount.</small><button className="btn btn-primary" disabled={depositBusy}>{depositBusy ? "CONNECTING TO LINKWA…" : "Deposit with Linkwa ↗"}</button></form> : <div className="notice-panel">Linkwa deposits are currently disabled while production credentials and payment verification are being configured. No payment will be taken.</div>}{depositNotice && <div className="form-notice" role="status">{depositNotice}</div>}<div className="payment-flags"><span>Provider <b>Linkwa</b></span><span>Currency <b>USD</b></span><span>Withdrawals <b>Disabled</b></span></div></section></>}
 
         {tab === "support" && <><div className="page-intro"><span className="panel-kicker">WE ARE HERE TO HELP</span><h1>Player <span>support.</span></h1><p>Send a support request for account access, profile details or platform questions.</p></div><section className="panel-card support-panel"><h2>Contact PickIt support</h2><form className="stack-form" onSubmit={sendSupport}><label>Subject<input value={supportSubject} onChange={e => setSupportSubject(e.target.value)} minLength={3} maxLength={120} required/></label><label>Message<textarea value={supportMessage} onChange={e => setSupportMessage(e.target.value)} minLength={10} maxLength={3000} required/></label><button className="btn btn-primary" disabled={busy}>Send support request ↗</button></form></section></>}
 
