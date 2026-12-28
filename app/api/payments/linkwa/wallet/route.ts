@@ -24,6 +24,17 @@ function toInternationalZimbabwePhone(value: string) {
   return "";
 }
 
+export async function GET() {
+  const auth = await createClient();
+  const { data: { user } } = await auth.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  const db = createAdminClient();
+  const { data, error } = await db.from("linkwa_wallet_links")
+    .select("status,phone_number").eq("user_id", user.id).maybeSingle();
+  if (error) return NextResponse.json({ error: "Could not check wallet link." }, { status: 500 });
+  return NextResponse.json({ linked: data?.status === "active", phone_number: data?.phone_number ?? null });
+}
+
 export async function POST(request: Request) {
   const auth = await createClient();
   const { data: { user } } = await auth.auth.getUser();
