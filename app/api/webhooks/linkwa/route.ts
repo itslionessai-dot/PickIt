@@ -98,7 +98,7 @@ export async function POST(request: Request) {
   }
 
   // Verify the signed event against Linkwa's authenticated status endpoint before crediting.
-  const baseUrl = process.env.LINKWA_BASE_URL?.replace(/\\/+$/, "");
+  const baseUrl = process.env.LINKWA_BASE_URL?.replace(/\/+$/, "");
   const apiKey = process.env.LINKWA_API_KEY;
   const shortUrl = String(transaction.metadata?.short_url ?? "");
   if (!baseUrl || !apiKey || !shortUrl) {
