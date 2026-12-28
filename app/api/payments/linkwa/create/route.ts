@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     !Number.isFinite(amount) ||
     amount < MIN_DEPOSIT ||
     amount > MAX_DEPOSIT ||
-    Math.round(amount * 100) !== amount * 100
+    Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-8
   ) {
     return NextResponse.json({ error: "Enter a deposit between $1.00 and $500.00, with no more than two decimal places." }, { status: 400 });
   }
@@ -126,7 +126,7 @@ export async function POST(request: Request) {
     const pathParts = checkout.pathname.split("/").filter(Boolean);
     const shortUrl = pathParts[pathParts.length - 1] ?? "";
 
-    if (!/^https:$/i.test(checkout.protocol) || !checkout.hostname.endsWith("linkwa.co.zw") || !shortUrl) {
+    if (!/^https:$/i.test(checkout.protocol) || !(checkout.hostname === "linkwa.co.zw" || checkout.hostname.endsWith(".linkwa.co.zw")) || !shortUrl) {
       await db.from("wallet_transactions")
         .update({ status: "failed", metadata: { source: "linkwa_checkout", error: "Unexpected checkout URL." } })
         .eq("id", transaction.id);
