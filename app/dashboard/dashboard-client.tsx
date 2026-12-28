@@ -36,6 +36,13 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
   const [depositAmount, setDepositAmount] = useState("1.00");
   const [depositNotice, setDepositNotice] = useState("");
   const [depositBusy, setDepositBusy] = useState(false);
+  const [walletLinked, setWalletLinked] = useState(false);
+  const [walletLinkBusy, setWalletLinkBusy] = useState(false);
+  const [walletFirstName, setWalletFirstName] = useState("");
+  const [walletLastName, setWalletLastName] = useState("");
+  const [walletEmail, setWalletEmail] = useState("");
+  const [withdrawAmount, setWithdrawAmount] = useState("1.00");
+  const [withdrawBusy, setWithdrawBusy] = useState(false);
   const [joinCode, setJoinCode] = useState("");
   const [supportSubject, setSupportSubject] = useState("");
   const [supportMessage, setSupportMessage] = useState("");
@@ -54,6 +61,7 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
   }
   useEffect(() => {
     void load();
+    void fetch("/api/payments/linkwa/wallet", { cache: "no-store" }).then(response => response.json()).then(data => setWalletLinked(Boolean(data.linked))).catch(() => setWalletLinked(false));
     void fetch("/api/payments/linkwa/config", { cache: "no-store" })
       .then(response => response.json())
       .then(data => setLinkwaEnabled(Boolean(data.enabled)))
@@ -81,6 +89,43 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
       setTitle(""); setDescription(""); await load();
     } catch (error) { setNotice(error instanceof Error ? error.message : "Could not create challenge."); }
     finally { setBusy(false); }
+  }
+
+  async function linkLinkwaWallet(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setWalletLinkBusy(true);
+    setDepositNotice("");
+    try {
+      const response = await fetch("/api/payments/linkwa/wallet", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ first_name: walletFirstName, last_name: walletLastName, email: walletEmail })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Could not link your Linkwa wallet.");
+      setWalletLinked(true);
+      setDepositNotice("Your Linkwa wallet is linked successfully.");
+    } catch (error) {
+      setDepositNotice(error instanceof Error ? error.message : "Could not link your Linkwa wallet.");
+    } finally { setWalletLinkBusy(false); }
+  }
+
+  async function requestLinkwaWithdrawal(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setWithdrawBusy(true);
+    setDepositNotice("");
+    try {
+      const response = await fetch("/api/payments/linkwa/withdrawals", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount: Number(withdrawAmount) })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Could not request a withdrawal.");
+      setDepositNotice(`Withdrawal request ${data.reference} submitted. $ ${Number(data.reserved_amount).toFixed(2)} is reserved pending administrator approval.`);
+      setWithdrawAmount("1.00");
+      window.location.reload();
+    } catch (error) {
+      setDepositNotice(error instanceof Error ? error.message : "Could not request a withdrawal.");
+    } finally { setWithdrawBusy(false); }
   }
 
   async function startLinkwaDeposit(event: React.FormEvent<HTMLFormElement>) {
@@ -189,7 +234,7 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
 
         {tab === "games" && <><div className="page-intro"><span className="panel-kicker">PICKIT ARCADE</span><h1>Play <span>games.</span></h1><p>Take a break and challenge yourself in the PickIt arcade.</p></div><ArmWrestlingGame /><section className="panel-card"><h2>Challenge history</h2>{items.length ? items.map(item => <article className="activity-row" key={item.id}><span className="activity-mark">◈</span><div><strong>{item.title}</strong><small>{item.code} · {new Date(item.created_at).toLocaleString()}</small></div><span className={"challenge-status " + item.status}>{item.status.replaceAll("_", " ")}</span></article>) : <p className="empty-copy">No games or challenges yet.</p>}</section></>}
 
-        {tab === "wallet" && <><div className="page-intro"><span className="panel-kicker">ACCOUNT FINANCE</span><h1>Your <span>wallet.</span></h1><p>View your PickIt wallet and deposit through Linkwa when the live payment integration is enabled. Withdrawals remain unavailable until separately configured.</p></div><section className="panel-card"><div className="profile-details"><div><small>AVAILABLE WALLET BALANCE</small><strong>$ {Number(profile.wallet_balance || 0).toFixed(2)}</strong></div><div><small>PAYMENT PROVIDER</small><strong>Linkwa · USD</strong></div></div>{linkwaEnabled ? <form className="stack-form" onSubmit={startLinkwaDeposit}><label>Deposit amount (USD)<input type="number" min="1" max="500" step="0.01" required value={depositAmount} onChange={event => setDepositAmount(event.target.value)} /></label><small>Minimum $1.00 · Maximum $500.00. Your wallet is credited only after Linkwa confirms the exact amount.</small><button className="btn btn-primary" disabled={depositBusy}>{depositBusy ? "CONNECTING TO LINKWA…" : "Deposit with Linkwa ↗"}</button></form> : <div className="notice-panel">Linkwa deposits are currently disabled while production credentials and payment verification are being configured. No payment will be taken.</div>}{depositNotice && <div className="form-notice" role="status">{depositNotice}</div>}<div className="payment-flags"><span>Provider <b>Linkwa</b></span><span>Currency <b>USD</b></span><span>Withdrawals <b>Disabled</b></span></div></section></>}
+        {tab === "wallet" && <><div className="page-intro"><span className="panel-kicker">ACCOUNT FINANCE</span><h1>Your <span>wallet.</span></h1><p>Manage your USD PickIt wallet through Linkwa.</p></div><section className="panel-card"><div className="profile-details"><div><small>AVAILABLE WALLET BALANCE</small><strong>$ {Number(profile.wallet_balance || 0).toFixed(2)}</strong></div><div><small>PAYMENT PROVIDER</small><strong>Linkwa · USD</strong></div></div>{!walletLinked ? <form className="stack-form" onSubmit={linkLinkwaWallet}><h3>Link your Linkwa wallet</h3><label>First name<input value={walletFirstName} onChange={e=>setWalletFirstName(e.target.value)} minLength={2} maxLength={80} required /></label><label>Last name<input value={walletLastName} onChange={e=>setWalletLastName(e.target.value)} minLength={2} maxLength={80} required /></label><label>Email address<input type="email" value={walletEmail} onChange={e=>setWalletEmail(e.target.value)} required /></label><small>Use the name and email associated with your Linkwa/SmileCash account. Your PickIt phone number will be used for wallet matching.</small><button className="btn btn-primary" disabled={walletLinkBusy}>{walletLinkBusy ? "LINKING WALLET…" : "Link Linkwa wallet"}</button></form> : <div className="notice-panel">Your Linkwa wallet is linked to PickIt.</div>}{linkwaEnabled ? <form className="stack-form" onSubmit={startLinkwaDeposit}><label>Deposit amount (USD)<input type="number" min="1" max="500" step="0.01" required value={depositAmount} onChange={event => setDepositAmount(event.target.value)} /></label><small>Minimum $1.00 · Maximum $500.00. Your wallet is credited only after Linkwa confirms the exact amount.</small><button className="btn btn-primary" disabled={depositBusy}>{depositBusy ? "CONNECTING TO LINKWA…" : "Deposit with Linkwa ↗"}</button></form> : <div className="notice-panel">Deposits are temporarily disabled while the final production checks are completed. No payment will be taken from this screen.</div>}{walletLinked && <form className="stack-form" onSubmit={requestLinkwaWithdrawal}><h3>Request a withdrawal</h3><label>Withdrawal amount (USD)<input type="number" min="1" max="500" step="0.01" required value={withdrawAmount} onChange={e=>setWithdrawAmount(e.target.value)} /></label><small>Minimum $1.00 · Maximum $500.00. Withdrawals are held for administrator approval before a Linkwa payout is sent.</small><button className="btn btn-primary" disabled={!linkwaEnabled || withdrawBusy}>{withdrawBusy ? "SUBMITTING…" : "Request withdrawal"}</button>{!linkwaEnabled && <small>Withdrawal requests will open after payment release is enabled.</small>}</form>}{depositNotice && <div className="form-notice" role="status">{depositNotice}</div>}<div className="payment-flags"><span>Provider <b>Linkwa</b></span><span>Currency <b>USD</b></span><span>Wallet link <b>{walletLinked ? "Active" : "Not linked"}</b></span></div></section></>}
 
         {tab === "support" && <><div className="page-intro"><span className="panel-kicker">WE ARE HERE TO HELP</span><h1>Player <span>support.</span></h1><p>Send a support request for account access, profile details or platform questions.</p></div><section className="panel-card support-panel"><h2>Contact PickIt support</h2><form className="stack-form" onSubmit={sendSupport}><label>Subject<input value={supportSubject} onChange={e => setSupportSubject(e.target.value)} minLength={3} maxLength={120} required/></label><label>Message<textarea value={supportMessage} onChange={e => setSupportMessage(e.target.value)} minLength={10} maxLength={3000} required/></label><button className="btn btn-primary" disabled={busy}>Send support request ↗</button></form></section></>}
 
