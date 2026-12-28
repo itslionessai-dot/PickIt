@@ -32,16 +32,12 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
   const [side, setSide] = useState("black");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [linkwaEnabled, setLinkwaEnabled] = useState(false);
+  const [depositEnabled, setDepositEnabled] = useState(false);
   const [depositAmount, setDepositAmount] = useState("1.00");
   const [depositNotice, setDepositNotice] = useState("");
   const [depositBusy, setDepositBusy] = useState(false);
-  const [walletLinked, setWalletLinked] = useState(false);
-  const [walletRequiresRegistration, setWalletRequiresRegistration] = useState(false);
-  const [walletLinkBusy, setWalletLinkBusy] = useState(false);
-  const [walletFirstName, setWalletFirstName] = useState("");
-  const [walletLastName, setWalletLastName] = useState("");
-  const [walletEmail, setWalletEmail] = useState("");
+  const [withdrawMethod, setWithdrawMethod] = useState("EcoCash");
+  const [withdrawDestination, setWithdrawDestination] = useState(profile.econet_number || "");
   const [withdrawAmount, setWithdrawAmount] = useState("1.00");
   const [withdrawBusy, setWithdrawBusy] = useState(false);
   const [joinCode, setJoinCode] = useState("");
@@ -62,11 +58,7 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
   }
   useEffect(() => {
     void load();
-    void fetch("/api/payments/linkwa/wallet", { cache: "no-store" }).then(response => response.json()).then(data => setWalletLinked(Boolean(data.linked))).catch(() => setWalletLinked(false));
-    void fetch("/api/payments/linkwa/config", { cache: "no-store" })
-      .then(response => response.json())
-      .then(data => setLinkwaEnabled(Boolean(data.enabled)))
-      .catch(() => setLinkwaEnabled(false));
+    void fetch("/api/payments/lango/config", { cache: "no-store" }).then(response => response.json()).then(data => setDepositEnabled(Boolean(data.enabled))).catch(() => setDepositEnabled(false));
   }, []);
 
   useEffect(() => {
@@ -92,62 +84,23 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
     finally { setBusy(false); }
   }
 
-  async function linkLinkwaWallet(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setWalletLinkBusy(true);
-    setDepositNotice("");
-    try {
-      const response = await fetch("/api/payments/linkwa/wallet", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ first_name: walletFirstName, last_name: walletLastName, email: walletEmail })
-      });
-      const data = await response.json();
-      if (!response.ok) { setWalletRequiresRegistration(Boolean(data.requires_registration)); throw new Error(data.error ?? "Could not link your Linkwa wallet."); }
-      setWalletRequiresRegistration(false);
-      setWalletLinked(true);
-      setDepositNotice("Your Linkwa wallet is linked successfully.");
-    } catch (error) {
-      setDepositNotice(error instanceof Error ? error.message : "Could not link your Linkwa wallet.");
-    } finally { setWalletLinkBusy(false); }
-  }
-
-  async function requestLinkwaWithdrawal(event: React.FormEvent<HTMLFormElement>) {
+  async function requestManualWithdrawal(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setWithdrawBusy(true);
     setDepositNotice("");
     try {
-      const response = await fetch("/api/payments/linkwa/withdrawals", {
+      const response = await fetch("/api/payments/withdrawals", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: Number(withdrawAmount) })
+        body: JSON.stringify({ amount: Number(withdrawAmount), destination_method: withdrawMethod, destination_number: withdrawDestination })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Could not request a withdrawal.");
-      setDepositNotice(`Withdrawal request ${data.reference} submitted. $ ${Number(data.reserved_amount).toFixed(2)} is reserved pending administrator approval.`);
+      setDepositNotice(`Withdrawal request ${data.reference} submitted. $ ${Number(data.reserved_amount).toFixed(2)} is reserved. Our team will pay it manually.`);
       setWithdrawAmount("1.00");
       window.location.reload();
     } catch (error) {
       setDepositNotice(error instanceof Error ? error.message : "Could not request a withdrawal.");
     } finally { setWithdrawBusy(false); }
-  }
-
-  async function startLinkwaDeposit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setDepositBusy(true);
-    setDepositNotice("");
-    try {
-      const response = await fetch("/api/payments/linkwa/create", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: Number(depositAmount) })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error ?? "Could not start your deposit.");
-      if (!data.checkout_url) throw new Error("Linkwa did not return a checkout URL.");
-      window.location.assign(data.checkout_url);
-    } catch (error) {
-      setDepositNotice(error instanceof Error ? error.message : "Could not start your deposit.");
-      setDepositBusy(false);
-    }
   }
 
   async function joinChallenge(event: React.FormEvent) {
@@ -236,28 +189,21 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
 
         {tab === "games" && <><div className="page-intro"><span className="panel-kicker">PICKIT ARCADE</span><h1>Play <span>games.</span></h1><p>Take a break and challenge yourself in the PickIt arcade.</p></div><ArmWrestlingGame /><section className="panel-card"><h2>Challenge history</h2>{items.length ? items.map(item => <article className="activity-row" key={item.id}><span className="activity-mark">◈</span><div><strong>{item.title}</strong><small>{item.code} · {new Date(item.created_at).toLocaleString()}</small></div><span className={"challenge-status " + item.status}>{item.status.replaceAll("_", " ")}</span></article>) : <p className="empty-copy">No games or challenges yet.</p>}</section></>}
 
-        {tab === "wallet" && <><div className="page-intro"><span className="panel-kicker">PICKIT WALLET / USD</span><h1>Your money,<br/><span>your control.</span></h1><p>Manage your PickIt balance, connect your mobile wallet and review payment availability.</p></div>
+        {tab === "wallet" && <><div className="page-intro"><span className="panel-kicker">PICKIT WALLET / USD</span><h1>Your money,<br/><span>your control.</span></h1><p>Manage your PickIt balance and request withdrawals.</p></div>
           <div className="wallet-hero"><div><span className="wallet-overline">AVAILABLE PICKIT BALANCE</span><strong>$ {Number(profile.wallet_balance || 0).toFixed(2)}</strong><small>USD · PickIt wallet</small></div><div className="wallet-hero-mark">P<span>.</span></div></div>
           <div className="wallet-grid">
-            <section className="panel-card wallet-connect-card"><div className="wallet-card-heading"><div><span className="panel-kicker">PAYMENT CONNECTION</span><h2>Connect your mobile wallet</h2></div><span className={"wallet-state " + (walletLinked ? "is-active" : "is-pending")}>{walletLinked ? "CONNECTED" : "NOT CONNECTED"}</span></div>
-              {walletLinked ? <div className="wallet-connected"><span className="wallet-check">✓</span><div><strong>Wallet successfully linked</strong><p>Your Linkwa wallet is connected to this PickIt account. Deposits and withdrawals will appear here when payment services are enabled.</p></div></div> : <>
-                <p className="wallet-description">Connect the Zimbabwe mobile number on your PickIt profile to Linkwa. The number must have an active eligible wallet.</p>
-                <form className="stack-form wallet-link-form" onSubmit={linkLinkwaWallet}><div className="form-two"><label>First name<input value={walletFirstName} onChange={e=>setWalletFirstName(e.target.value)} minLength={2} maxLength={80} autoComplete="given-name" required placeholder="Your first name"/></label><label>Last name<input value={walletLastName} onChange={e=>setWalletLastName(e.target.value)} minLength={2} maxLength={80} autoComplete="family-name" required placeholder="Your surname"/></label></div>
-                  <label>Email address<input type="email" value={walletEmail} onChange={e=>setWalletEmail(e.target.value)} autoComplete="email" required placeholder="you@example.com"/></label>
-                  <div className="wallet-phone-preview"><span>PickIt mobile number</span><strong>{profile.econet_number}</strong><small>This number is used to match your Linkwa wallet.</small></div>
-                  <button className="btn btn-primary" disabled={walletLinkBusy}>{walletLinkBusy ? "CONNECTING…" : "Connect my wallet ↗"}</button></form>
-                {walletRequiresRegistration && <div className="wallet-onboarding-help"><strong>SmileCash registration needed</strong><p>Linkwa says this number is not yet registered for a supported SmileCash wallet. Complete wallet registration securely with the provider, then return here and try connecting again.</p><a href="https://linkwa.co.zw/" target="_blank" rel="noreferrer">Open Linkwa ↗</a></div>}
-                <div className="wallet-security-note"><span>🔒</span><p>Never share your mobile money PIN or OTP with PickIt support. Wallet identity checks should be completed through the payment provider.</p></div>
-              </>}
-            </section>
-            <section className="panel-card wallet-actions-card"><span className="panel-kicker">ADD OR WITHDRAW FUNDS</span><h2>Payment actions</h2>
-              <div className="wallet-action-row"><span className="wallet-action-icon">↓</span><div><strong>Deposit funds</strong><small>Pay securely through Linkwa checkout.</small></div><span className="wallet-coming">PAUSED</span></div>
-              <div className="wallet-action-row"><span className="wallet-action-icon">↑</span><div><strong>Withdraw funds</strong><small>Request a payout to your linked wallet.</small></div><span className="wallet-coming">PAUSED</span></div>
-              <div className="wallet-paused-note"><strong>Payments are temporarily paused.</strong><p>We are completing provider verification and payout testing. This screen will activate the real deposit and withdrawal controls once those checks pass. No money will be collected while paused.</p></div>
+            <section className="panel-card wallet-actions-card"><span className="panel-kicker">DEPOSIT FUNDS</span><h2>Deposit to PickIt</h2><div className="wallet-paused-note"><strong>{depositEnabled ? "Lango deposits are configured." : "Lango deposits are being connected."}</strong><p>{depositEnabled ? "Choose Deposit when the Lango checkout is enabled in your account." : "Deposits will become available after the Lango checkout and verified payment callback are configured. No payment will be marked successful before provider confirmation."}</p></div></section>
+            <section className="panel-card wallet-connect-card"><span className="panel-kicker">MANUAL WITHDRAWAL REQUEST</span><h2>Request a withdrawal</h2><p className="wallet-description">Choose where you want to receive your money. PickIt staff will process the payment manually and update the request after sending it.</p>
+              <form className="stack-form" onSubmit={requestManualWithdrawal}>
+                <label>Amount (USD)<input type="number" min="1" max="500" step="0.01" required value={withdrawAmount} onChange={e=>setWithdrawAmount(e.target.value)}/></label>
+                <label>Payment method<select value={withdrawMethod} onChange={e=>setWithdrawMethod(e.target.value)}><option>EcoCash</option><option>OneMoney</option><option>InnBucks</option><option>SmileCash</option><option>Bank transfer</option><option>Other</option></select></label>
+                <label>Destination number / account details<input required minLength={5} maxLength={80} value={withdrawDestination} onChange={e=>setWithdrawDestination(e.target.value)} placeholder="Enter your receiving number or account"/></label>
+                <button className="btn btn-primary" disabled={withdrawBusy || profile.status !== "active"}>{withdrawBusy ? "Submitting…" : "Submit withdrawal request ↗"}</button>
+              </form>
             </section>
           </div>
           {depositNotice && <div className="form-notice" role="status">{depositNotice}</div>}
-          <div className="payment-flags"><span>Provider <b>Linkwa</b></span><span>Currency <b>USD</b></span><span>Wallet <b>{walletLinked ? "Connected" : "Not connected"}</b></span><span>Payments <b>Paused</b></span></div>
+          <div className="payment-flags"><span>Deposits <b>Lango · setup pending</b></span><span>Withdrawals <b>Manual processing</b></span><span>Currency <b>USD</b></span></div>
         </>}{tab === "support" && <><div className="page-intro"><span className="panel-kicker">WE ARE HERE TO HELP</span><h1>Player <span>support.</span></h1><p>Send a support request for account access, profile details or platform questions.</p></div><section className="panel-card support-panel"><h2>Contact PickIt support</h2><form className="stack-form" onSubmit={sendSupport}><label>Subject<input value={supportSubject} onChange={e => setSupportSubject(e.target.value)} minLength={3} maxLength={120} required/></label><label>Message<textarea value={supportMessage} onChange={e => setSupportMessage(e.target.value)} minLength={10} maxLength={3000} required/></label><button className="btn btn-primary" disabled={busy}>Send support request ↗</button></form></section></>}
 
         {tab === "profile" && <><div className="page-intro"><span className="panel-kicker">YOUR DETAILS</span><h1>Player <span>profile.</span></h1><p>Review the account details associated with your PickIt profile.</p></div><section className="panel-card profile-details"><div><small>USERNAME</small><strong>{profile.username}</strong></div><div><small>ECONET NUMBER</small><strong>{profile.econet_number}</strong></div><div><small>ACCOUNT STATUS</small><strong>{profile.status}</strong></div><div><small>ACCOUNT TYPE</small><strong>{profile.role === "admin" ? "Administrator" : "Player"}</strong></div></section></>}
