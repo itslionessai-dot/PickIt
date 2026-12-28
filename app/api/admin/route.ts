@@ -176,85 +176,38 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true });
     }
 
-    if (action === "linkwa_withdrawal_approve") {
-      if (!["founder", "super_admin", "finance"].includes(role)) return NextResponse.json({ error: "Your role cannot approve payouts." }, { status: 403 });
-      if (process.env.LINKWA_ENABLED !== "true" || process.env.REAL_MONEY_FEATURES_ENABLED !== "true") {
-        return NextResponse.json({ error: "Linkwa payouts are not enabled." }, { status: 503 });
+    if (action === "manual_withdrawal_complete" || action === "manual_withdrawal_reject") {
+      if (!["founder", "super_admin", "finance"].includes(role)) {
+        return NextResponse.json({ error: "Only approved finance staff can process withdrawals." }, { status: 403 });
       }
       const transactionId = String(body.id ?? "");
       if (!/^[0-9a-f-]{36}$/i.test(transactionId)) return NextResponse.json({ error: "Invalid withdrawal reference." }, { status: 400 });
       const { data: tx, error: txError } = await db.from("wallet_transactions")
-        .select("id,user_id,amount,status,provider,kind,metadata")
-        .eq("id", transactionId).eq("provider", "linkwa").eq("kind", "withdrawal").maybeSingle();
-      if (txError || !tx) return NextResponse.json({ error: "Linkwa withdrawal not found." }, { status: 404 });
-      if (tx.status !== "pending" || tx.metadata?.payout_state !== "awaiting_admin_approval") {
-        return NextResponse.json({ error: "This withdrawal is not awaiting approval. Refresh the payment list." }, { status: 409 });
-      }
-      const externalUserId = String(tx.metadata?.external_user_id ?? "");
-      const externalWalletId = String(tx.metadata?.external_wallet_id ?? "");
-      const { data: linked } = await db.from("linkwa_wallet_links")
-        .select("external_user_id,external_wallet_id,status").eq("user_id", tx.user_id).maybeSingle();
-      if (!linked || linked.status !== "active" || linked.external_user_id !== externalUserId || linked.external_wallet_id !== externalWalletId) {
-        return NextResponse.json({ error: "The player's Linkwa wallet link is missing or no longer valid." }, { status: 409 });
-      }
-      const { data: claimed, error: claimError } = await db.from("wallet_transactions")
-        .update({ status: "processing", metadata: { ...tx.metadata, payout_state: "submitting", approved_by: user.id, approved_at: new Date().toISOString() }, updated_at: new Date().toISOString() })
-        .eq("id", transactionId).eq("status", "pending").select("id").maybeSingle();
-      if (claimError || !claimed) return NextResponse.json({ error: "Another administrator has already started this payout." }, { status: 409 });
+        .select("id,user_id,amount,status,provider,kind,reference,metadata")
+        .eq("id", transactionId).eq("provider", "manual").eq("kind", "withdrawal").maybeSingle();
+      if (txError || !tx) return NextResponse.json({ error: "Manual withdrawal not found." }, { status: 404 });
+      if (tx.status !== "pending") return NextResponse.json({ error: "This withdrawal has already been processed. Refresh the list." }, { status: 409 });
 
-      const baseUrl = process.env.LINKWA_BASE_URL?.replace(/\/+$/, "");
-      const apiKey = process.env.LINKWA_API_KEY;
-      if (!baseUrl || !apiKey) {
-        await db.from("wallet_transactions").update({ metadata: { ...tx.metadata, payout_state: "submission_error", payout_error: "Linkwa configuration missing." }, updated_at: new Date().toISOString() }).eq("id", transactionId);
-        return NextResponse.json({ error: "Linkwa configuration is incomplete." }, { status: 503 });
+      if (action === "manual_withdrawal_complete") {
+        const paidReference = String(body.payout_reference ?? "").trim().slice(0, 120);
+        const paidNote = String(body.note ?? "").trim().slice(0, 240);
+        const { data: updated, error } = await db.from("wallet_transactions").update({
+          status: "succeeded",
+          metadata: { ...(tx.metadata ?? {}), payout_state: "manually_paid", paid_by: user.id, paid_at: new Date().toISOString(), payout_reference: paidReference || null, payout_note: paidNote || null }
+        }).eq("id", transactionId).eq("status", "pending").select("id").maybeSingle();
+        if (error) throw error;
+        if (!updated) return NextResponse.json({ error: "Another authorised staff member has already processed this withdrawal." }, { status: 409 });
+        await db.from("admin_audit_log").insert({ actor_id: user.id, action: "manual_withdrawal_completed", target_type: "wallet_transactions", target_id: transactionId, details: { amount: tx.amount, reference: tx.reference, payout_reference: paidReference || null } });
+        return NextResponse.json({ ok: true, status: "succeeded", message: "Withdrawal marked as paid and completed." });
       }
-      try {
-        const response = await fetch(`${baseUrl}/payouts`, {
-          method: "POST",
-          headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-          body: JSON.stringify({ external_user_id: externalUserId, external_wallet_id: externalWalletId, amount: Number(tx.amount), currency_code: "USD", include_balance_after: true }),
-          cache: "no-store"
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok && (response.status >= 500 || response.status === 408 || response.status === 429)) {
-          await db.from("wallet_transactions").update({
-            metadata: { ...tx.metadata, payout_state: "submission_unknown", payout_http_status: response.status, payout_error: String(result?.message ?? "Linkwa response was inconclusive; reconcile before retrying.").slice(0, 240) },
-            updated_at: new Date().toISOString()
-          }).eq("id", transactionId).eq("status", "processing");
-          return NextResponse.json({ error: "Linkwa returned an inconclusive response. The reserved balance remains held until the payout is reconciled; do not retry yet." }, { status: 502 });
-        }
-        if (!response.ok) {
-          const { error: releaseError } = await db.rpc("pickit_linkwa_release_withdrawal", {
-            p_transaction_id: transactionId,
-            p_reason: String(result?.message ?? "Linkwa rejected the payout.").slice(0, 240),
-            p_details: { payout_http_status: response.status, payout_error: String(result?.message ?? "Linkwa rejected the payout.").slice(0, 240), payout_response: result }
-          });
-          if (releaseError) {
-            console.error("Could not release rejected Linkwa withdrawal:", releaseError.message);
-            return NextResponse.json({ error: "Linkwa rejected the payout, but PickIt could not automatically release the reserved balance. Contact support." }, { status: 500 });
-          }
-          await db.from("admin_audit_log").insert({ actor_id: user.id, action: "linkwa_withdrawal_rejected", target_type: "wallet_transactions", target_id: transactionId, details: { amount: tx.amount, http_status: response.status } });
-          return NextResponse.json({ error: String(result?.message ?? "Linkwa rejected the payout. The reserved amount has been released.").slice(0, 240) }, { status: 502 });
-        }
-        const providerReference = String(result?.payout?.id ?? result?.payout_id ?? result?.reference ?? result?.id ?? "");
-        const providerStatus = String(result?.payout?.status ?? result?.status ?? "").toUpperCase();
-        const completed = ["PAID", "COMPLETED", "SUCCEEDED", "SUCCESS"].includes(providerStatus);
-        const nextMetadata = { ...tx.metadata, payout_state: completed ? "completed" : "submitted_to_linkwa", payout_submitted_at: new Date().toISOString(), payout_response: result };
-        const { error: saveError } = await db.from("wallet_transactions").update({
-          status: completed ? "succeeded" : "processing",
-          provider_reference: providerReference || null,
-          metadata: nextMetadata,
-          updated_at: new Date().toISOString()
-        }).eq("id", transactionId).eq("status", "processing");
-        if (saveError) throw saveError;
-        await db.from("admin_audit_log").insert({ actor_id: user.id, action: "linkwa_withdrawal_submitted", target_type: "wallet_transactions", target_id: transactionId, details: { amount: tx.amount, provider_reference: providerReference || null, provider_status: providerStatus || "unknown" } });
-        return NextResponse.json({ ok: true, status: completed ? "succeeded" : "processing", message: completed ? "Linkwa confirmed the payout." : "Payout instruction accepted by Linkwa and marked processing." });
-      } catch (error) {
-        console.error("Linkwa payout submission failed:", error);
-        // Keep the reservation in processing: a network timeout can be ambiguous, so retrying could pay twice.
-        await db.from("wallet_transactions").update({ metadata: { ...tx.metadata, payout_state: "submission_unknown", payout_error: "Provider response was unavailable; reconcile with Linkwa before retrying." }, updated_at: new Date().toISOString() }).eq("id", transactionId).eq("status", "processing");
-        return NextResponse.json({ error: "Linkwa's response was unclear. This payout is held for reconciliation to prevent a duplicate payment." }, { status: 502 });
-      }
+
+      const { data: released, error } = await db.rpc("pickit_manual_release_withdrawal", {
+        p_transaction_id: transactionId,
+        p_reason: String(body.reason ?? "Withdrawal rejected by authorised staff.").slice(0, 240)
+      });
+      if (error) throw error;
+      await db.from("admin_audit_log").insert({ actor_id: user.id, action: "manual_withdrawal_rejected", target_type: "wallet_transactions", target_id: transactionId, details: { amount: tx.amount, reference: tx.reference, reason: String(body.reason ?? "").slice(0, 240) } });
+      return NextResponse.json({ ok: true, released, status: "failed", message: "Withdrawal rejected and reserved funds returned to the player's balance." });
     }
 
     if (action === "ticket_status") {
