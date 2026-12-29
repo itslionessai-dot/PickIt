@@ -120,6 +120,23 @@ export async function POST(request: Request) {
     .single();
 
   if (insertError || !transaction) {
+    if (insertError?.code === "23505") {
+      const { data: duplicatePending } = await db.from("wallet_transactions")
+        .select("reference,provider_reference,metadata")
+        .eq("user_id", user.id)
+        .eq("provider", "lango")
+        .eq("kind", "deposit")
+        .eq("status", "pending")
+        .maybeSingle();
+      if (duplicatePending) {
+        return NextResponse.json({
+          transaction_reference: duplicatePending.reference,
+          payment_id: duplicatePending.provider_reference ?? duplicatePending.metadata?.lango_payment_id ?? null,
+          status: duplicatePending.metadata?.lango_status ?? "pending",
+          message: "You already have a deposit awaiting confirmation. Do not start another payment; check the existing deposit status first."
+        });
+      }
+    }
     return NextResponse.json({ error: "Could not create your PickIt deposit record." }, { status: 500 });
   }
 
@@ -193,19 +210,10 @@ export async function POST(request: Request) {
       }, { status: 502 });
     }
 
+    // Keep this update narrow: a very fast webhook may already have stored
+    // verification metadata and marked the transaction succeeded.
     const { error: updateError } = await db.from("wallet_transactions")
-      .update({
-        provider_reference: payment.id,
-        metadata: {
-          ...payload.metadata,
-          source: "lango_ecocash_push",
-          currency_code: "USD",
-          lango_payment_id: payment.id,
-          lango_status: payment.status,
-          customer_msisdn: msisdn,
-          customer_msisdn_masked: payment.customer_msisdn_masked ?? null
-        }
-      })
+      .update({ provider_reference: payment.id })
       .eq("id", transaction.id);
 
     if (updateError) {
