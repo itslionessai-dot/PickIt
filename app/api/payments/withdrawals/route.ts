@@ -19,13 +19,13 @@ export async function POST(request: Request) {
   let body: any;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); }
   const amount = Number(body.amount);
-  const method = String(body.destination_method ?? "");
-  const destination = String(body.destination_number ?? "").trim();
+  const method = String(body.destination_method ?? "EcoCash");
+  const destination = normalizeEconet(body.destination_number);
   if (!Number.isFinite(amount) || amount < 1 || amount > 500 || Math.round(amount * 100) !== amount * 100) {
     return NextResponse.json({ error: "Enter a withdrawal amount between $1.00 and $500.00." }, { status: 400 });
   }
-  if (!METHODS.includes(method)) return NextResponse.json({ error: "Choose a valid payout method." }, { status: 400 });
-  if (destination.length < 5 || destination.length > 80) return NextResponse.json({ error: "Enter valid payout destination details." }, { status: 400 });
+  if (method !== "EcoCash") return NextResponse.json({ error: "PickIt supports EcoCash withdrawals only." }, { status: 400 });
+  if (!destination) return NextResponse.json({ error: "Enter a valid Econet number beginning 077 or 078." }, { status: 400 });
 
   const db = createAdminClient();
   const { data, error } = await db.rpc("pickit_manual_request_withdrawal", {
