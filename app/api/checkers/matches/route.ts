@@ -12,8 +12,8 @@ export async function GET() {
   const { data: found, error } = await db.from("checkers_matches")
     .select("*")
     .or("red_player_id.eq." + user.id + ",black_player_id.eq." + user.id)
-    .in("status", ["waiting", "active"])
-    .order("created_at", { ascending: false })
+    .in("status", ["waiting", "active", "completed"])
+    .order("updated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error) return NextResponse.json({ error: "Could not load your checkers match." }, { status: 500 });
