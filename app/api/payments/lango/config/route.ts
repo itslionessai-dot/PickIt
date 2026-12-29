@@ -6,7 +6,6 @@ export async function GET() {
   const required = [
     "LANGO_BASE_URL",
     "LANGO_SK",
-    "LANGO_WEBHOOK_SECRET",
     "SUPABASE_SERVICE_ROLE_KEY",
     "NEXT_PUBLIC_SUPABASE_URL"
   ];
@@ -19,6 +18,7 @@ export async function GET() {
     configured: missing.length === 0,
     missing,
     featureSwitch: process.env.LANGO_ENABLED === "true",
+    webhookConfigured: Boolean(process.env.LANGO_WEBHOOK_SECRET?.trim()),
     credentialMode,
     provider: "lango",
     currency: "USD"
