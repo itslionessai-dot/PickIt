@@ -6,7 +6,6 @@ import { createClient } from "@/lib/supabase/client";
 import BannerStrip from "@/app/components/banner-strip";
 import ArmWrestlingGame from "./arm-wrestling";
 import OnlineCheckers from "./online-checkers";
-import { initialBoard, legalMoves, applyMove, countPieces, piecesWithAvailableCapture, type Board, type Side } from "@/lib/checkers-international";
 
 type Profile = { username: string; status: string; econet_number: string; demo_balance: number; wallet_balance: number; role?: string };
 type Challenge = { id: string; code: string; title: string; description: string; stake: number; status: string; creator_side: string; created_at: string };
@@ -44,13 +43,6 @@ export default function DashboardClient({ profile, userId }: { profile: Profile;
   const [joinCode, setJoinCode] = useState("");
   const [supportSubject, setSupportSubject] = useState("");
   const [supportMessage, setSupportMessage] = useState("");
-  const [board, setBoard] = useState<Board>(initialBoard);
-  const [turn, setTurn] = useState<Side>("red");
-  const [selected, setSelected] = useState<[number, number] | null>(null);
-  const [mustContinue, setMustContinue] = useState(false);
-  const [capturedThisTurn, setCapturedThisTurn] = useState<[number, number][]>([]);
-  const [winner, setWinner] = useState<Side | null>(null);
-  const [secondsLeft, setSecondsLeft] = useState(10);
 
   async function load() {
     const response = await fetch("/api/challenges");
@@ -61,17 +53,6 @@ export default function DashboardClient({ profile, userId }: { profile: Profile;
     void load();
     void fetch("/api/payments/linkwa/config", { cache: "no-store" }).then(response => response.json()).then(data => setDepositEnabled(Boolean(data.enabled))).catch(() => setDepositEnabled(false));
   }, []);
-
-  useEffect(() => {
-    if (winner) return;
-    const clock = window.setInterval(() => {
-      setSecondsLeft(current => {
-        if (current <= 1) { setWinner(turn === "red" ? "black" : "red"); return 0; }
-        return current - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(clock);
-  }, [turn, winner]);
 
   async function createChallenge(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setNotice("");
@@ -144,37 +125,6 @@ export default function DashboardClient({ profile, userId }: { profile: Profile;
     finally { setBusy(false); }
   }
 
-  function playSquare(row: number, col: number) {
-    if (winner) return;
-    const piece = board[row][col];
-    if (piece?.side === turn) { if (!mustContinue) setSelected([row, col]); return; }
-    if (!selected || (row + col) % 2 === 0 || piece) return;
-    const move = legalMoves(board, turn, selected, mustContinue, capturedThisTurn, !mustContinue).find(candidate => candidate.to[0] === row && candidate.to[1] === col);
-    if (!move) return;
-    const punishmentPieces = !mustContinue && move.captured.length === 0 ? piecesWithAvailableCapture(board, turn) : [];
-    const nextCaptured = [...capturedThisTurn, ...move.captured];
-    let next: Board;
-    if (move.captured.length) {
-      const interim = applyMove(board, move, false);
-      if (legalMoves(interim, turn, [row, col], true, nextCaptured).length > 0) {
-        setBoard(interim); setSelected([row, col]); setMustContinue(true); setCapturedThisTurn(nextCaptured); return;
-      }
-      next = applyMove(board, move, true);
-    } else {
-      next = applyMove(board, move, true);
-    }
-    if (punishmentPieces.length) {
-      for (const [pr, pc] of punishmentPieces) next[pr][pc] = null;
-      setNotice("PUNISHMENT: You ignored an available capture. " + punishmentPieces.length + " piece(s) that could capture have been removed.");
-    }
-    setBoard(next);
-    setSelected(null); setMustContinue(false); setCapturedThisTurn([]);
-    setSecondsLeft(10);
-    const nextTurn: Side = turn === "red" ? "black" : "red";
-    if (countPieces(next)[nextTurn] === 0 || legalMoves(next, nextTurn).length === 0) setWinner(turn);
-    setTurn(nextTurn);
-  }
-
   async function signOut() { await supabase.auth.signOut(); router.push("/"); router.refresh(); }
   const activeGames = items.filter(item => ["open", "active"].includes(item.status)).length;
 
@@ -199,7 +149,7 @@ export default function DashboardClient({ profile, userId }: { profile: Profile;
         {tab === "overview" && <>
           <section className="player-welcome"><div><div className="eyebrow"><span className="pulse" /> YOUR PICKIT SPACE</div><h1>Welcome back,<br/><span>{profile.username}.</span></h1><p>Your place for competitive play. Choose a game, explore challenges and keep track of your activity.</p></div><div className="welcome-mark">P<span>.</span></div></section>
           <div className="overview-metrics"><article><small>ACCOUNT STATUS</small><strong className="metric-green">{profile.status.toUpperCase()}</strong><span>Player account</span></article><article><small>WALLET BALANCE</small><strong>$ {Number(profile.demo_balance || 0).toFixed(2)}</strong><span>Account funds</span></article><article><small>OPEN CHALLENGES</small><strong>{activeGames}</strong><span>Community listings</span></article></div>
-          <div className="game-launch-grid"><button className="game-launch betting-launch" onClick={() => setTab("betting")}><span className="launch-icon">◈</span><span className="launch-kicker">GAME 01</span><strong>PickIt Betting</strong><small>Explore the challenge board</small><b>Open betting ↗</b></button><button className="game-launch checkers-launch" onClick={() => setTab("checkers")}><span className="launch-icon">▦</span><span className="launch-kicker">GAME 02 · NEW</span><strong>PickIt Checkers</strong><small>Play a classic strategy game</small><b>Open checkers ↗</b></button><button className="game-launch arm-launch" onClick={() => setTab("games")}><span className="launch-icon">💪</span><span className="launch-kicker">GAME 03 · ARCADE</span><strong>Arm Wrestling</strong><small>Beat the timer and win rounds</small><b>Enter the arcade ↗</b></button></div>
+          <div className="game-launch-grid"><button className="game-launch betting-launch" onClick={() => setTab("betting")}><span className="launch-icon">◈</span><span className="launch-kicker">GAME 01</span><strong>PickIt Betting</strong><small>Explore the challenge board</small><b>Open betting ↗</b></button><button className="game-launch checkers-launch" onClick={() => setTab("checkers")}><span className="launch-icon">▦</span><span className="launch-kicker">GAME 02 · NEW</span><strong>PickIt Checkers</strong><small>Play a classic strategy game</small><b>Open checkers ↗</b></button><button className="game-launch arm-launch" onClick={() => setTab("games")}><span className="launch-icon">💪</span><span className="launch-kicker">GAME 03 · ARCADE</span><strong>Arm Wrestling</strong><small>Find a live opponent and wrestle in real time</small><b>Enter the arcade ↗</b></button></div>
           <section className="player-section"><div className="section-heading"><div><span className="panel-kicker">YOUR ACTIVITY</span><h2>Recent challenges</h2></div><button className="text-action" onClick={() => setTab("games")}>View all ↗</button></div>{items.slice(0, 4).length ? items.slice(0, 4).map(item => <article className="activity-row" key={item.id}><span className="activity-mark">◈</span><div><strong>{item.title}</strong><small>{item.code} · {new Date(item.created_at).toLocaleString()}</small></div><span className={"challenge-status " + item.status}>{item.status.replaceAll("_", " ")}</span></article>) : <p className="empty-copy">Your activity will appear here when you join or create a challenge.</p>}</section>
         </>}
 
