@@ -58,7 +58,7 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
     void load();
     void fetch("/api/payments/lango/config", { cache: "no-store" }).then(response => response.json()).then(data => {
       setDepositEnabled(Boolean(data.enabled));
-      setDepositConfigIssue(data.missing?.length ? "Missing Vercel settings: " + data.missing.join(", ") : data.featureSwitch ? "" : "LANGO_ENABLED is not true in this deployment.");
+      setDepositConfigIssue(data.missing?.length ? "Missing Vercel settings: " + data.missing.join(", ") : data.credentialMode === "invalid" ? "LANGO_SK is not a valid Lango secret key. Use the server secret key, not the publishable key." : data.credentialMode === "test" ? "Lango is using a sandbox secret key. Test payments do not move real money." : data.featureSwitch ? "" : "LANGO_ENABLED is not true in this deployment.");
     }).catch(() => { setDepositEnabled(false); setDepositConfigIssue("Could not load the Lango configuration. Refresh and try again."); });
   }, []);
 
