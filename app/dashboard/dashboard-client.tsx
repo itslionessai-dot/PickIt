@@ -8,7 +8,6 @@ import LuckyCards from "./lucky-cards";
 import OnlineCheckers from "./online-checkers";
 
 type Profile = { username: string; status: string; econet_number: string; demo_balance: number; wallet_balance: number; role?: string };
-type Challenge = { id: string; code: string; title: string; description: string; stake: number; status: string; creator_side: string; created_at: string };
 type Tab = "overview" | "cards" | "checkers" | "wallet" | "support" | "profile";
 
 const tabs: { id: Tab; label: string; icon: string }[] = [
@@ -24,11 +23,6 @@ export default function DashboardClient({ profile, userId, adminRole, pendingDep
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [tab, setTab] = useState<Tab>("overview");
-  const [items, setItems] = useState<Challenge[]>([]);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [stake, setStake] = useState("1");
-  const [side, setSide] = useState("black");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [depositEnabled, setDepositEnabled] = useState(false);
@@ -42,30 +36,12 @@ export default function DashboardClient({ profile, userId, adminRole, pendingDep
   const [withdrawDestination, setWithdrawDestination] = useState(profile.econet_number || "");
   const [withdrawAmount, setWithdrawAmount] = useState("1.00");
   const [withdrawBusy, setWithdrawBusy] = useState(false);
-  const [joinCode, setJoinCode] = useState("");
   const [supportSubject, setSupportSubject] = useState("");
   const [supportMessage, setSupportMessage] = useState("");
 
-  async function load() {
-    const response = await fetch("/api/challenges");
-    const data = await response.json();
-    if (response.ok) setItems((data.challenges ?? []).filter((item: Challenge) => item.status !== "pending_review"));
-  }
   useEffect(() => {
     void fetch("/api/payments/lango/config", { cache: "no-store" }).then(response => response.json()).then(data => { setDepositEnabled(Boolean(data.enabled)); setWalletOperationsEnabled(Boolean(data.walletOperationsEnabled)); }).catch(() => { setDepositEnabled(false); setWalletOperationsEnabled(false); });
   }, []);
-
-  async function createChallenge(event: React.FormEvent) {
-    event.preventDefault(); setBusy(true); setNotice("");
-    try {
-      const response = await fetch("/api/challenges", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, description, stake: Number(stake), side }) });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error);
-      setNotice(data.note + " Code: " + data.challenge.code);
-      setTitle(""); setDescription(""); await load();
-    } catch (error) { setNotice(error instanceof Error ? error.message : "Could not create challenge."); }
-    finally { setBusy(false); }
-  }
 
   async function startLangoDeposit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -138,17 +114,6 @@ export default function DashboardClient({ profile, userId, adminRole, pendingDep
     } finally { setWithdrawBusy(false); }
   }
 
-  async function joinChallenge(event: React.FormEvent) {
-    event.preventDefault(); setBusy(true); setNotice("");
-    try {
-      const response = await fetch("/api/challenges/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: joinCode }) });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error);
-      setNotice(data.message); setJoinCode(""); await load();
-    } catch (error) { setNotice(error instanceof Error ? error.message : "Could not join challenge."); }
-    finally { setBusy(false); }
-  }
-
   async function sendSupport(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setNotice("");
     try {
@@ -170,7 +135,7 @@ export default function DashboardClient({ profile, userId, adminRole, pendingDep
         <nav className="player-nav" aria-label="Player navigation">
           {tabs.map(item => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => { setTab(item.id); setNotice(""); }}><span className="nav-icon">{item.icon}</span>{item.label}{item.id === "checkers" && <em>NEW</em>}</button>)}{adminRole && <button onClick={() => router.push("/admin")}><span className="nav-icon">⚙</span>Admin</button>}
         </nav>
-        <div className="sidebar-bottom"><div className="sidebar-status"><span className="online-dot" /> Account {profile.status}</div><button className="sidebar-signout" onClick={signOut}>↗ Sign out</button></div>
+        <div className="sidebar-bottom"><div className="sidebar-status"><span className="online-dot" /> Player account</div><button className="sidebar-signout" onClick={signOut}>↗ Sign out</button></div>
       </aside>
 
       <section className="player-main">
@@ -180,10 +145,10 @@ export default function DashboardClient({ profile, userId, adminRole, pendingDep
         {notice && <div className="player-notice" role="status">{notice}<button onClick={() => setNotice("")}>×</button></div>}
 
         {tab === "overview" && <>
-          <section className="player-welcome"><div><div className="eyebrow"><span className="pulse" /> YOUR PICKIT SPACE</div><h1>Welcome back,<br/><span>{profile.username}.</span></h1><p>Your place for competitive play. Choose a game, explore challenges and keep track of your activity.</p></div><div className="welcome-mark">P<span>.</span></div></section>
-          <div className="overview-metrics"><article><small>ACCOUNT STATUS</small><strong className="metric-green">{profile.status.toUpperCase()}</strong><span>Player account</span></article><article><small>WALLET BALANCE</small><strong>$ {Number(profile.demo_balance || 0).toFixed(2)}</strong><span>Account funds</span></article><article><small>AVAILABLE GAMES</small><strong>02</strong><span>Checkers and Lucky Cards</span></article></div>
+          <section className="player-welcome"><div><div className="eyebrow"><span className="pulse" /> YOUR PICKIT SPACE</div><h1>Welcome back,<br/><span>{profile.username}.</span></h1><p>Your place for competitive play. Choose Checkers or join the next Lucky Cards round.</p></div><div className="welcome-mark">P<span>.</span></div></section>
+          <div className="overview-metrics"><article><small>WALLET BALANCE</small><strong>$ {Number(profile.wallet_balance || 0).toFixed(2)}</strong><span>Available USD</span></article><article><small>AVAILABLE GAMES</small><strong>02</strong><span>12×12 Checkers and Lucky Cards</span></article></div>
           <div className="game-launch-grid"><button className="game-launch betting-launch" onClick={() => setTab("cards")}><span className="launch-icon">♠</span><span className="launch-kicker">GAME 01</span><strong>Lucky Cards</strong><small>Choose red or black in a shared live round</small><b>Play Lucky Cards ↗</b></button><button className="game-launch checkers-launch" onClick={() => setTab("checkers")}><span className="launch-icon">▦</span><span className="launch-kicker">GAME 02</span><strong>PickIt Checkers</strong><small>Play on the 12×12 board</small><b>Open checkers ↗</b></button></div>
-          <section className="player-section"><div className="section-heading"><div><span className="panel-kicker">YOUR ACTIVITY</span><h2>Recent challenges</h2></div><button className="text-action" onClick={() => setTab("games")}>View all ↗</button></div>{items.slice(0, 4).length ? items.slice(0, 4).map(item => <article className="activity-row" key={item.id}><span className="activity-mark">◈</span><div><strong>{item.title}</strong><small>{item.code} · {new Date(item.created_at).toLocaleString()}</small></div><span className={"challenge-status " + item.status}>{item.status.replaceAll("_", " ")}</span></article>) : <p className="empty-copy">Your activity will appear here when you join or create a challenge.</p>}</section>
+
         </>}
 
         {tab === "cards" && <LuckyCards />}
@@ -200,14 +165,14 @@ export default function DashboardClient({ profile, userId, adminRole, pendingDep
                 <label>Payment method<select value={withdrawMethod} onChange={e=>setWithdrawMethod(e.target.value)}><option>EcoCash</option><option>OneMoney</option><option>InnBucks</option><option>SmileCash</option><option>Bank transfer</option><option>Other</option></select></label>
                 <label>Destination number / account details<input required minLength={5} maxLength={80} value={withdrawDestination} onChange={e=>setWithdrawDestination(e.target.value)} placeholder="Enter your receiving number or account"/></label>
                 <button className="btn btn-primary" disabled={withdrawBusy}>{withdrawBusy ? "Submitting…" : "Submit withdrawal request ↗"}</button>
-              </form></> : <div className="wallet-paused-note"><strong>Withdrawals are paused.</strong><p>Wallet payouts will open after the Lango payment credentials and signed webhook have been configured and verified.</p></div>}
+              </form></> : <div className="wallet-paused-note"><strong>Withdrawal requests are unavailable.</strong><p>Complete the secure Lango server configuration before wallet payouts can be processed.</p></div>}
             </section>
           </div>
           {depositNotice && <div className="form-notice" role="status">{depositNotice}</div>}
           <div className="payment-flags"><span>Deposits <b>Lango · EcoCash push</b></span><span>Withdrawals <b>{walletOperationsEnabled ? "Manual processing" : "Paused pending setup"}</b></span><span>Currency <b>USD</b></span></div>
         </>}{tab === "support" && <><div className="page-intro"><span className="panel-kicker">WE ARE HERE TO HELP</span><h1>Player <span>support.</span></h1><p>Send a support request for account access, profile details or platform questions.</p></div><section className="panel-card support-panel"><h2>Contact PickIt support</h2><form className="stack-form" onSubmit={sendSupport}><label>Subject<input value={supportSubject} onChange={e => setSupportSubject(e.target.value)} minLength={3} maxLength={120} required/></label><label>Message<textarea value={supportMessage} onChange={e => setSupportMessage(e.target.value)} minLength={10} maxLength={3000} required/></label><button className="btn btn-primary" disabled={busy}>Send support request ↗</button></form></section></>}
 
-        {tab === "profile" && <><div className="page-intro"><span className="panel-kicker">YOUR DETAILS</span><h1>Player <span>profile.</span></h1><p>Review the account details associated with your PickIt profile.</p></div><section className="panel-card profile-details"><div><small>USERNAME</small><strong>{profile.username}</strong></div><div><small>ECONET NUMBER</small><strong>{profile.econet_number}</strong></div><div><small>ACCOUNT STATUS</small><strong>{profile.status}</strong></div><div><small>ACCOUNT TYPE</small><strong>{adminRole ? `Administrator · ${adminRole.replaceAll("_", " ")}` : "Player"}</strong></div></section></>}
+        {tab === "profile" && <><div className="page-intro"><span className="panel-kicker">YOUR DETAILS</span><h1>Player <span>profile.</span></h1><p>Review the account details associated with your PickIt profile.</p></div><section className="panel-card profile-details"><div><small>USERNAME</small><strong>{profile.username}</strong></div><div><small>ECONET NUMBER</small><strong>{profile.econet_number}</strong></div><div><small>ACCOUNT TYPE</small><strong>{adminRole ? `Administrator · ${adminRole.replaceAll("_", " ")}` : "Player"}</strong></div></section></>}
 
         <footer className="player-footer"><span>© {new Date().getFullYear()} PICKIT · A CLAN TECH EXPERIENCE</span><div><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:betitforever@gmail.com">Contact</a></div></footer>
       </section>
