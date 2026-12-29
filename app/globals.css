@@ -180,3 +180,46 @@
 .online-board-card .checkers-toolbar p{margin:4px 0 0;color:var(--muted,#667085)}
 @media(max-width:850px){.scheduled-grid{grid-template-columns:1fr}}
 @media(max-width:520px){.arm-arena{gap:4px;padding:10px}.arm-player svg{height:120px}.arm-progress-label{font-size:11px}.scheduled-row{align-items:flex-start}.scheduled-row-side{max-width:105px}.join-code-form{flex-wrap:wrap}.join-code-form input{flex-basis:100%}}
+
+
+/* Lightweight PickIt Lucky Cards */
+.lucky-cards{display:grid;gap:16px}
+.lucky-arena{overflow:hidden}
+.lucky-arena-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.lucky-arena-top h2{margin:5px 0 0}
+.lucky-countdown{display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding:9px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(198,255,77,.07)}
+.lucky-countdown small{font-size:8px;letter-spacing:1px;color:var(--muted)}
+.lucky-countdown strong{font-size:25px;font-variant-numeric:tabular-nums;color:var(--green)}
+.lucky-countdown.urgent strong{color:#ff7770}
+.lucky-card-stage{display:grid;place-items:center;gap:12px;min-height:220px;margin:18px 0;padding:22px;border-radius:16px;background:radial-gradient(circle at 50% 40%,rgba(95,153,112,.2),transparent 55%),#101a14}
+.lucky-playing-card{width:112px;height:158px;display:flex;flex-direction:column;justify-content:space-between;padding:12px;border-radius:12px;background:#f7f5ee;color:#202820;box-shadow:0 12px 30px #0008;font-size:20px;font-weight:900;transition:transform .25s ease}
+.lucky-playing-card.red{color:#c72d38}.lucky-playing-card.black{color:#1c2923}
+.lucky-playing-card strong{align-self:center;font-size:54px;line-height:1}
+.lucky-playing-card span:last-child{align-self:flex-end;transform:rotate(180deg)}
+.lucky-playing-card.drawing{animation:cardFlip .55s ease-in-out infinite alternate}
+@keyframes cardFlip{from{transform:rotateY(0) translateY(0)}to{transform:rotateY(28deg) translateY(-5px)}}
+.lucky-card-caption{font-size:10px;letter-spacing:2px;font-weight:900;color:#c6ff4d}
+.lucky-pools{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lucky-pool{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px;border-radius:12px;border:1px solid #ffffff18}
+.lucky-pool.red{background:rgba(200,45,56,.11);border-color:rgba(200,45,56,.3)}
+.lucky-pool.black{background:rgba(150,170,155,.08);border-color:rgba(180,190,180,.2)}
+.lucky-pool div{display:grid;gap:3px}.lucky-pool strong{font-size:13px}.lucky-pool small{font-size:9px;color:var(--muted)}.lucky-pool b{font-size:20px;font-variant-numeric:tabular-nums}
+.lucky-bet-form{display:grid;grid-template-columns:1fr 120px auto;align-items:end;gap:10px;margin-top:18px}
+.lucky-bet-form label{display:grid;gap:7px;font-size:10px;color:var(--muted)}
+.lucky-side-picker{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.lucky-side-picker button{min-height:43px;border:1px solid #ffffff25;border-radius:9px;font-weight:900;letter-spacing:1px;color:#fff;background:#18221c}
+.lucky-side-picker button.red{background:#57252a}.lucky-side-picker button.black{background:#18211c}
+.lucky-side-picker button.selected{outline:2px solid var(--green);outline-offset:2px}
+.lucky-side-picker button:disabled{opacity:.6}
+.lucky-balance-line{display:flex;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.lucky-balance-line strong{color:#fff;font-variant-numeric:tabular-nums}
+.lucky-own-bet{margin-top:9px;padding:10px 12px;border-radius:9px;background:rgba(198,255,77,.08);font-size:11px}
+.lucky-rules{margin:14px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
+.lucky-players{display:grid;gap:10px}
+.lucky-player-row{display:grid;grid-template-columns:12px minmax(0,1fr) 55px 75px;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:11px}
+.lucky-player-row:last-child{border-bottom:0}
+.lucky-player-row span:nth-child(3){font-size:9px;color:var(--muted);font-weight:800}
+.lucky-player-row b{text-align:right;font-variant-numeric:tabular-nums}
+.lucky-dot{width:9px;height:9px;border-radius:50%;background:#aaa}.lucky-dot.red{background:#e34c57}.lucky-dot.black{background:#c7d3c9}
+.lucky-winner-mark{color:#c6ff4d}.lucky-payout{color:#c6ff4d}
+@media(max-width:650px){.lucky-bet-form{grid-template-columns:1fr 1fr}.lucky-bet-form>.btn{grid-column:1/-1}.lucky-card-stage{min-height:185px}.lucky-player-row{grid-template-columns:10px minmax(0,1fr) 45px 65px;font-size:10px}}
