@@ -10,6 +10,13 @@ import OnlineCheckers from "./online-checkers";
 type Profile = { username: string; status: string; econet_number: string; demo_balance: number; wallet_balance: number; role?: string };
 type Tab = "overview" | "cards" | "checkers" | "wallet" | "support" | "profile";
 
+function econetLocalDigits(value: string) {
+  let digits = String(value ?? "").replace(/\\D/g, "");
+  if (digits.startsWith("263")) digits = digits.slice(3);
+  if (digits.startsWith("0")) digits = digits.slice(1);
+  return digits.slice(-9);
+}
+
 const tabs: { id: Tab; label: string; icon: string }[] = [
   { id: "overview", label: "Overview", icon: "⌂" },
   { id: "cards", label: "Lucky Cards", icon: "♠" },
@@ -28,12 +35,12 @@ export default function DashboardClient({ profile, userId, adminRole, pendingDep
   const [depositEnabled, setDepositEnabled] = useState(false);
   const [walletOperationsEnabled, setWalletOperationsEnabled] = useState(false);
   const [depositAmount, setDepositAmount] = useState("1.00");
-  const [depositPhone, setDepositPhone] = useState(profile.econet_number || "");
+  const [depositPhone, setDepositPhone] = useState(econetLocalDigits(profile.econet_number || ""));
   const [pendingDepositReference, setPendingDepositReference] = useState(initialPendingDepositReference ?? "");
   const [depositNotice, setDepositNotice] = useState("");
   const [depositBusy, setDepositBusy] = useState(false);
   const [withdrawMethod, setWithdrawMethod] = useState("EcoCash");
-  const [withdrawDestination, setWithdrawDestination] = useState(profile.econet_number || "");
+  const [withdrawDestination, setWithdrawDestination] = useState(econetLocalDigits(profile.econet_number || ""));
   const [withdrawAmount, setWithdrawAmount] = useState("1.00");
   const [withdrawBusy, setWithdrawBusy] = useState(false);
   const [supportSubject, setSupportSubject] = useState("");
@@ -52,7 +59,7 @@ export default function DashboardClient({ profile, userId, adminRole, pendingDep
       const response = await fetch("/api/payments/lango/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: Number(depositAmount), msisdn: depositPhone })
+        body: JSON.stringify({ amount: Number(depositAmount), msisdn: "+263" + depositPhone })
       });
       const data = await response.json();
       if (!response.ok || !data.transaction_reference) {
@@ -102,7 +109,7 @@ export default function DashboardClient({ profile, userId, adminRole, pendingDep
     try {
       const response = await fetch("/api/payments/withdrawals", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: Number(withdrawAmount), destination_method: withdrawMethod, destination_number: withdrawDestination })
+        body: JSON.stringify({ amount: Number(withdrawAmount), destination_method: "EcoCash", destination_number: "+263" + withdrawDestination })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Could not request a withdrawal.");
@@ -158,18 +165,18 @@ export default function DashboardClient({ profile, userId, adminRole, pendingDep
         {tab === "wallet" && <><div className="page-intro"><span className="panel-kicker">PICKIT WALLET / USD</span><h1>Your money,<br/><span>your control.</span></h1><p>Manage your PickIt balance and request withdrawals.</p></div>
           <div className="wallet-hero"><div><span className="wallet-overline">AVAILABLE PICKIT BALANCE</span><strong>$ {Number(profile.wallet_balance || 0).toFixed(2)}</strong><small>USD · PickIt wallet</small></div><div className="wallet-hero-mark">P<span>.</span></div></div>
           <div className="wallet-grid">
-            <section className="panel-card wallet-actions-card"><span className="panel-kicker">DEPOSIT FUNDS · LANGO / ECOCASH</span><h2>Deposit to PickIt</h2><p className="wallet-description">Enter your Econet number. Lango sends an EcoCash approval prompt directly to your phone; PickIt never asks for your EcoCash PIN.</p>{depositEnabled ? <form className="stack-form" onSubmit={startLangoDeposit}><label>Amount (USD)<input type="number" min="1" max="500" step="0.01" required value={depositAmount} onChange={e=>setDepositAmount(e.target.value)}/></label><label>Econet / EcoCash number<input type="tel" inputMode="numeric" autoComplete="tel" required value={depositPhone} onChange={e=>setDepositPhone(e.target.value)} placeholder="0771234567"/></label><button className="btn btn-primary" disabled={depositBusy}>{depositBusy ? "Sending EcoCash prompt…" : "Send EcoCash prompt ↗"}</button></form> : <div className="wallet-paused-note"><strong>Lango deposits are not enabled yet.</strong><p>Deposits will open after the Lango API credentials and signed payment callback have been configured and tested.</p></div>}{pendingDepositReference && <div className="wallet-paused-note"><strong>Deposit reference: {pendingDepositReference}</strong><p>Do not start another deposit while this payment is pending.</p><button className="btn btn-outline" type="button" disabled={depositBusy} onClick={checkLangoDepositStatus}>{depositBusy ? "Checking…" : "Check payment status ↻"}</button></div>}</section>
+            <section className="panel-card wallet-actions-card"><span className="panel-kicker">DEPOSIT FUNDS · LANGO / ECOCASH</span><h2>Deposit to PickIt</h2><p className="wallet-description">Enter your Econet number. Lango sends an EcoCash approval prompt directly to your phone; PickIt never asks for your EcoCash PIN.</p>{depositEnabled ? <form className="stack-form" onSubmit={startLangoDeposit}><label>Amount (USD)<input type="number" min="1" max="500" step="0.01" required value={depositAmount} onChange={e=>setDepositAmount(e.target.value)}/></label><label>EcoCash number <small>Use your registered number or enter another Econet number.</small><div className="wallet-phone-field"><span>+263</span><input type="tel" inputMode="numeric" autoComplete="tel" required minLength={9} maxLength={9} value={depositPhone} onChange={e=>setDepositPhone(e.target.value.replace(/\\D/g, "").slice(0,9))} placeholder="771234567"/></div></label><button className="btn btn-primary" disabled={depositBusy || depositPhone.length !== 9}>{depositBusy && <span className="payment-spinner" aria-hidden="true" />}{depositBusy ? "Connecting to EcoCash…" : "Pay with EcoCash ↗"}</button></form> : <div className="wallet-paused-note"><strong>Lango deposits are not enabled yet.</strong><p>Deposits will open after the Lango API credentials and signed payment callback have been configured and tested.</p></div>}{pendingDepositReference && <div className="wallet-paused-note"><strong>Deposit reference: {pendingDepositReference}</strong><p>Do not start another deposit while this payment is pending.</p><button className="btn btn-outline" type="button" disabled={depositBusy} onClick={checkLangoDepositStatus}>{depositBusy && <span className="payment-spinner" aria-hidden="true" />}{depositBusy ? "Checking with Lango…" : "Refresh payment status ↻"}</button></div>}</section>
             <section className="panel-card wallet-connect-card"><span className="panel-kicker">MANUAL WITHDRAWAL REQUEST</span><h2>Request a withdrawal</h2>{walletOperationsEnabled ? <><p className="wallet-description">Choose where you want to receive your money. PickIt staff will process the payment manually and update the request after sending it.</p>
               <form className="stack-form" onSubmit={requestManualWithdrawal}>
                 <label>Amount (USD)<input type="number" min="1" max="500" step="0.01" required value={withdrawAmount} onChange={e=>setWithdrawAmount(e.target.value)}/></label>
-                <label>Payment method<select value={withdrawMethod} onChange={e=>setWithdrawMethod(e.target.value)}><option>EcoCash</option><option>OneMoney</option><option>InnBucks</option><option>SmileCash</option><option>Bank transfer</option><option>Other</option></select></label>
-                <label>Destination number / account details<input required minLength={5} maxLength={80} value={withdrawDestination} onChange={e=>setWithdrawDestination(e.target.value)} placeholder="Enter your receiving number or account"/></label>
-                <button className="btn btn-primary" disabled={withdrawBusy}>{withdrawBusy ? "Submitting…" : "Submit withdrawal request ↗"}</button>
+                <div className="payment-method-static"><small>PAYMENT METHOD</small><strong>EcoCash only</strong></div>
+                <label>EcoCash receiving number<div className="wallet-phone-field"><span>+263</span><input type="tel" inputMode="numeric" autoComplete="tel" required minLength={9} maxLength={9} value={withdrawDestination} onChange={e=>setWithdrawDestination(e.target.value.replace(/\\D/g, "").slice(0,9))} placeholder="771234567"/></div></label>
+                <button className="btn btn-primary" disabled={withdrawBusy || withdrawDestination.length !== 9}>{withdrawBusy && <span className="payment-spinner" aria-hidden="true" />}{withdrawBusy ? "Submitting request…" : "Request EcoCash withdrawal ↗"}</button>
               </form></> : <div className="wallet-paused-note"><strong>Withdrawal requests are unavailable.</strong><p>Complete the secure Lango server configuration before wallet payouts can be processed.</p></div>}
             </section>
           </div>
           {depositNotice && <div className="form-notice" role="status">{depositNotice}</div>}
-          <div className="payment-flags"><span>Deposits <b>Lango · EcoCash push</b></span><span>Withdrawals <b>{walletOperationsEnabled ? "Manual processing" : "Paused pending setup"}</b></span><span>Currency <b>USD</b></span></div>
+          <div className="payment-flags"><span>Deposits <b>EcoCash · Lango push</b></span><span>Withdrawals <b>{walletOperationsEnabled ? "EcoCash · manual processing" : "Unavailable"}</b></span><span>Currency <b>USD</b></span></div>
         </>}{tab === "support" && <><div className="page-intro"><span className="panel-kicker">WE ARE HERE TO HELP</span><h1>Player <span>support.</span></h1><p>Send a support request for account access, profile details or platform questions.</p></div><section className="panel-card support-panel"><h2>Contact PickIt support</h2><form className="stack-form" onSubmit={sendSupport}><label>Subject<input value={supportSubject} onChange={e => setSupportSubject(e.target.value)} minLength={3} maxLength={120} required/></label><label>Message<textarea value={supportMessage} onChange={e => setSupportMessage(e.target.value)} minLength={10} maxLength={3000} required/></label><button className="btn btn-primary" disabled={busy}>Send support request ↗</button></form></section></>}
 
         {tab === "profile" && <><div className="page-intro"><span className="panel-kicker">YOUR DETAILS</span><h1>Player <span>profile.</span></h1><p>Review the account details associated with your PickIt profile.</p></div><section className="panel-card profile-details"><div><small>USERNAME</small><strong>{profile.username}</strong></div><div><small>ECONET NUMBER</small><strong>{profile.econet_number}</strong></div><div><small>ACCOUNT TYPE</small><strong>{adminRole ? `Administrator · ${adminRole.replaceAll("_", " ")}` : "Player"}</strong></div></section></>}
