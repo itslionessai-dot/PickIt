@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
 export default function PaymentReturnClient() {
@@ -9,7 +9,7 @@ export default function PaymentReturnClient() {
   const [message, setMessage] = useState("Checking the verified Lango payment status…");
   const [busy, setBusy] = useState(false);
 
-  async function check(referenceValue = reference) {
+  const check = useCallback(async (referenceValue = reference) => {
     if (!referenceValue) {
       setStatus("missing");
       setMessage("No PickIt deposit reference was supplied. Open your wallet to review any pending deposit.");
@@ -48,7 +48,7 @@ export default function PaymentReturnClient() {
   }, []);
 
   return <main className="workspace"><div className="workspace-inner"><section className="panel-card bootstrap-card">
-    <div className="eyebrow">PICKIT · LANGО PAYMENT STATUS</div>
+    <div className="eyebrow">PICKIT · LANGO PAYMENT STATUS</div>
     <h1>{status === "succeeded" ? "Payment confirmed." : status === "failed" ? "Payment not completed." : "Checking your payment."}</h1>
     <p>{message}</p>
     {reference && <p><strong>Deposit reference: {reference}</strong></p>}
