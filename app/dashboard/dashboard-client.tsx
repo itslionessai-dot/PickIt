@@ -47,13 +47,7 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
   const [joinCode, setJoinCode] = useState("");
   const [supportSubject, setSupportSubject] = useState("");
   const [supportMessage, setSupportMessage] = useState("");
-  const [board, setBoard] = useState<Board>(initialBoard);
-  const [turn, setTurn] = useState<Side>("red");
-  const [selected, setSelected] = useState<[number, number] | null>(null);
-  const [mustContinue, setMustContinue] = useState(false);
-  const [capturedThisTurn, setCapturedThisTurn] = useState<[number, number][]>([]);
-  const [winner, setWinner] = useState<Side | null>(null);
-  const [secondsLeft, setSecondsLeft] = useState(10);
+
 
   async function load() {
     const response = await fetch("/api/challenges");
@@ -155,36 +149,7 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
     finally { setBusy(false); }
   }
 
-  function playSquare(row: number, col: number) {
-    if (winner) return;
-    const piece = board[row][col];
-    if (piece?.side === turn) { if (!mustContinue) setSelected([row, col]); return; }
-    if (!selected || (row + col) % 2 === 0 || piece) return;
-    const move = legalMoves(board, turn, selected, mustContinue, capturedThisTurn, !mustContinue).find(candidate => candidate.to[0] === row && candidate.to[1] === col);
-    if (!move) return;
-    const punishmentPieces = !mustContinue && move.captured.length === 0 ? piecesWithAvailableCapture(board, turn) : [];
-    const nextCaptured = [...capturedThisTurn, ...move.captured];
-    let next: Board;
-    if (move.captured.length) {
-      const interim = applyMove(board, move, false);
-      if (legalMoves(interim, turn, [row, col], true, nextCaptured).length > 0) {
-        setBoard(interim); setSelected([row, col]); setMustContinue(true); setCapturedThisTurn(nextCaptured); return;
-      }
-      next = applyMove(board, move, true);
-    } else {
-      next = applyMove(board, move, true);
-    }
-    if (punishmentPieces.length) {
-      for (const [pr, pc] of punishmentPieces) next[pr][pc] = null;
-      setNotice("PUNISHMENT: You ignored an available capture. " + punishmentPieces.length + " piece(s) that could capture have been removed.");
-    }
-    setBoard(next);
-    setSelected(null); setMustContinue(false); setCapturedThisTurn([]);
-    setSecondsLeft(10);
-    const nextTurn: Side = turn === "red" ? "black" : "red";
-    if (countPieces(next)[nextTurn] === 0 || legalMoves(next, nextTurn).length === 0) setWinner(turn);
-    setTurn(nextTurn);
-  }
+
 
   async function signOut() { await supabase.auth.signOut(); router.push("/"); router.refresh(); }
   const activeGames = items.filter(item => ["open", "active"].includes(item.status)).length;
