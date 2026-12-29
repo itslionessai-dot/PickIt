@@ -38,6 +38,7 @@ export async function GET(request: Request) {
   try {
     const payment = unwrapLangoPayment(await langoRequest<any>(`/payments/${encodeURIComponent(String(paymentId))}`));
     if (payment.id !== String(paymentId) || payment.reference !== transaction.reference ||
+        String(payment.method ?? "").toLowerCase() !== "ecocash" ||
         payment.currency !== "USD" ||
         Number(payment.amount) !== Math.round(Number(transaction.amount) * 100)) {
       return NextResponse.json({ error: "Lango payment details do not match this PickIt deposit. Contact support." }, { status: 409 });
