@@ -21,7 +21,6 @@ export async function GET() {
   const { data: { user } } = await auth.auth.getUser();
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   const now = Date.now();
-  const epochSeconds = now / 1000;
   const roundNo = Math.floor(now / 10_000);
   const elapsed = Math.floor((now % 10_000) / 1000);
   const secondsRemaining = 10 - elapsed;
