@@ -9,9 +9,8 @@ export async function GET() {
     process.env.LANGO_WEBHOOK_SECRET &&
     process.env.SUPABASE_SERVICE_ROLE_KEY
   );
-  const enabled = configured &&
-    process.env.LANGO_ENABLED === "true" &&
-    process.env.REAL_MONEY_FEATURES_ENABLED === "true";
+  // Deposits are independently gated; do not unlock unrelated wagering features.
+  const enabled = configured && process.env.LANGO_ENABLED === "true";
   return NextResponse.json({ enabled, configured, provider: "lango", currency: "USD" }, {
     headers: { "Cache-Control": "no-store" }
   });
