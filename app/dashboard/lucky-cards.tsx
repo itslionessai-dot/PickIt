@@ -80,14 +80,14 @@ export default function LuckyCards() {
       </div>
       <form className="lucky-bet-form" onSubmit={placeBet}>
         <div className="lucky-side-picker">
-          <button type="button" className={side === "red" ? "selected red" : "red"} onClick={() => setSide("red")} disabled={round.phase !== "betting" || Boolean(state.myBet)}>RED</button>
+          <button type="button" className={side === "red" ? "selected red" : "red"} onClick={() => setSide("red")} disabled={round.phase !== "betting" || Boolean(state?.myBet)}>RED</button>
           <button type="button" className={side === "black" ? "selected black" : "black"} onClick={() => setSide("black")} disabled={round.phase !== "betting" || Boolean(state.myBet)}>BLACK</button>
         </div>
         <label>Stake (USD)<select value={stake} onChange={e => setStake(e.target.value)} disabled={round.phase !== "betting" || Boolean(state.myBet)}>{[1,2,3,5,10].map(n => <option key={n} value={n}>$ {n.toFixed(2)}</option>)}</select></label>
-        <button className="btn btn-primary" disabled={busy || round.phase !== "betting" || Boolean(state.myBet) || Number(stake) > state.balance}>{state.myBet ? "Entry locked for this round" : busy ? "Placing…" : "Place card bet ↗"}</button>
+        <button className="btn btn-primary" disabled={busy || round.phase !== "betting" || Boolean(state.myBet) || Number(stake) > (state?.balance ?? 0)}>{state?.myBet ? "Entry locked for this round" : busy ? "Placing…" : "Place card bet ↗"}</button>
       </form>
-      <div className="lucky-balance-line"><span>Wallet balance</span><strong>$ {state.balance.toFixed(2)}</strong></div>
-      {state.myBet && <div className="lucky-own-bet">Your entry: <b>{state.myBet.side.toUpperCase()}</b> · $ {Number(state.myBet.stake).toFixed(2)}</div>}
+      <div className="lucky-balance-line"><span>Wallet balance</span><strong>$ {(state?.balance ?? 0).toFixed(2)}</strong></div>
+      {state.myBet && <div className="lucky-own-bet">Your entry: <b>{state?.myBet?.side.toUpperCase()}</b> · $ {Number(state?.myBet?.stake ?? 0).toFixed(2)}</div>}
       <p className="lucky-rules">10s betting · 3s ready · 8s card draw · 4s result. One entry per player per round. If either pool is empty, all entries are refunded. Winners receive their stake plus a proportional share of 95% of the losing pool.</p>
     </section>}
     <section className="panel-card lucky-players"><div className="section-heading"><div><span className="panel-kicker">THIS ROUND</span><h2>Player entries</h2></div><span className="challenge-status">{state?.bets.length ?? 0} players</span></div>
