@@ -105,7 +105,7 @@ export default function HomePage() {
         <>
           <section className="hero wrap">
             <div className="hero-copy fade-up">
-              <div className="eyebrow"><span className="pulse" /> THE CHALLENGE STARTS HERE</div>
+              <div className="eyebrow"><span className="pulse" /> TWO GAMES. ONE PICK.</div>
               <h1>Make your pick.<br /><span>Back your side.</span></h1>
               <p>Play Checkers on a 12×12 board or join a live Lucky Cards round. Two games, one simple PickIt experience, built for mobile.</p>
               <div className="hero-buttons">
@@ -128,12 +128,12 @@ export default function HomePage() {
                 </div>
                 <div className="arena-bottom"><span>YOUR CALL. YOUR SIDE.</span><span className="arrow-round">↗</span></div>
               </div>
-              <div className="float-chip chip-top"><span className="chip-dot" /> YOUR NEXT CHALLENGE</div>
+              <div className="float-chip chip-top"><span className="chip-dot" /> YOUR NEXT ROUND</div>
               <div className="float-chip chip-bottom">CLAN TECH <b>✳</b></div>
             </div>
           </section>
 
-          <section className="ticker" aria-label="PickIt features"><div className="ticker-track"><span>PLAY CHECKERS</span><b>✳</b><span>JOIN LUCKY CARDS</span><b>✳</b><span>MAKE YOUR MOVE</span><b>✳</b><span>CHOOSE YOUR SIDE</span><b>✳</b><span>CREATE A CHALLENGE</span><b>✳</b></div></section>
+          <section className="ticker" aria-label="PickIt features"><div className="ticker-track"><span>PLAY CHECKERS</span><b>✳</b><span>JOIN LUCKY CARDS</span><b>✳</b><span>MAKE YOUR MOVE</span><b>✳</b><span>12×12 CHECKERS</span><b>✳</b><span>LIVE CARD ROUNDS</span><b>✳</b></div></section>
 
           <section className="steps wrap" id="how">
             <div className="section-intro"><div className="eyebrow">THE PLAYBOOK</div><h2>Two games.<br /><span>One place to play.</span></h2><p>Choose a game, enter the live round or start a Checkers match, and follow the result.</p></div>
@@ -144,13 +144,13 @@ export default function HomePage() {
             </div>
           </section>
 
-          <section className="responsible wrap" id="safety"><div><div className="eyebrow">BUILT WITH CARE</div><h2>Good competition.<br /><span>Clear rules.</span></h2></div><p>PickIt is designed for fair play, transparent challenge terms and secure account handling. Real-money features will only operate where the required regulatory and payment approvals are in place.</p></section>
+          <section className="responsible wrap" id="safety"><div><div className="eyebrow">BUILT WITH CARE</div><h2>Good competition.<br /><span>Clear rules.</span></h2></div><p>PickIt keeps gameplay simple, validates results on the server and records wallet activity clearly. Every card round and Checkers match follows its published rules.</p></section>
         </>
       )}
 
       {(view === "login" || view === "register") && (
         <><BannerStrip/><section className="auth-stage wrap">
-          <div className="auth-aside"><div className="eyebrow"><span className="pulse" /> WELCOME TO PICKIT</div><h1>{view === "register" ? <>Your side.<br /><span>Your game.</span></> : <>Good to see<br /><span>you again.</span></>}</h1><p>{view === "register" ? "Create your PickIt account and get ready to choose your side." : "Sign in to get back to your challenges and your PickIt space."}</p><div className="auth-note"><span>✳</span> Econet mobile numbers only</div></div>
+          <div className="auth-aside"><div className="eyebrow"><span className="pulse" /> WELCOME TO PICKIT</div><h1>{view === "register" ? <>Your side.<br /><span>Your game.</span></> : <>Good to see<br /><span>you again.</span></>}</h1><p>{view === "register" ? "Create your PickIt account and start playing Checkers or Lucky Cards." : "Sign in to return to your games and PickIt wallet."}</p><div className="auth-note"><span>✳</span> Econet mobile numbers only</div></div>
           <form className="auth-card" onSubmit={submitAccount}>
             <div className="auth-card-head"><span className="form-kicker">{view === "register" ? "NEW PLAYER" : "PLAYER ACCESS"}</span><h2>{view === "register" ? "Create account" : "Welcome back"}</h2><p>{view === "register" ? "A few details to get you started." : "Enter your details to continue."}</p></div>
             {view === "register" && <label>Username<input value={username} onChange={e => setUsername(e.target.value)} placeholder="Choose a username" autoComplete="username" minLength={3} maxLength={24} /></label>}
