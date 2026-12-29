@@ -1,75 +1,82 @@
-# PickIt Operations & First Launch
+# PickIt Operations
 
-## Required production configuration
+## Production services
 
-Set these in Vercel → Project → Settings → Environment Variables (Production):
+- Website: https://www.pickit.co.zw
+- Netlify project: `pickit-11qs`
+- Supabase project: `PickIt`
+- Repository: `itslionessai-dot/PickIt`
+- Support: betitforever@gmail.com
 
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY` — REQUIRED. Add the server-only secret key from Supabase → Project Settings → API Keys. It is currently missing from the Vercel project. Never add a `NEXT_PUBLIC_` prefix and never commit it to GitHub.
-- `FOUNDER_ADMIN_BOOTSTRAP_SECRET` — REQUIRED. The Vercel variable currently exists but its value is blank. Set a strong random secret (at least 32 characters) before founder bootstrap.
+## Netlify environment variables
 
-The Supabase service role variable is required by server-side admin, banner, support and challenge endpoints. Without it those endpoints cannot run.
+Configure these under Netlify → Project configuration → Environment variables. Ensure server secrets are available to Functions/Runtime in the Production context.
 
-## Econet number + PIN sign-in (no SMS or email delivery)
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public browser/server client key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase admin access; secret |
+| `FOUNDER_ADMIN_BOOTSTRAP_SECRET` | One-time first-founder setup secret; only needed if no founder exists |
+| `LANGO_BASE_URL` | `https://api.lango.co.zw` |
+| `LANGO_SK` | Lango secret API key; server-only secret |
+| `LANGO_WEBHOOK_SECRET` | Lango webhook signing secret; server-only secret |
+| `LANGO_ENABLED` | Keep `false` until the Lango integration is tested |
+| `REAL_MONEY_FEATURES_ENABLED` | Keep `false` until real-money processing is intentionally enabled |
 
-PickIt presents a phone-number-and-PIN form. Internally, it maps the normalized Econet number to a private email-shaped Supabase Auth identity at `@phone.pickit.co.zw`. Players do not enter an email address, and PickIt does not send SMS or email codes.
+Important: `LANGO_SK` and `LANGO_WEBHOOK_SECRET` must exist in Netlify's runtime environment. Storing them only as Supabase secrets does not make them available to Next.js routes running on Netlify. Never prefix these secrets with `NEXT_PUBLIC_` and never commit their values.
 
-In Supabase → Authentication → Sign In / Providers:
-1. Enable the **Email** provider.
-2. Turn **Confirm email** OFF so signup returns a session without sending an email.
-3. Keep password sign-in enabled. Do not enable the Phone provider or configure an SMS gateway for this flow.
-4. The signup request stores the real normalized Econet number in auth user metadata; the database profile trigger validates the 077/078 range and creates the pending player profile.
-5. Keep Supabase Auth rate limits and abuse protection enabled.
+## Lango EcoCash deposit flow
 
-Account recovery and phone-number ownership disputes must be handled by PickIt support/admin review. A six-digit numeric PIN is convenient but weaker than a longer password; never store PINs in application tables.
+Webhook URL to register in Lango:
 
-## Founder setup
+`https://www.pickit.co.zw/api/webhooks/lango`
 
-1. Create your PickIt account with your own Econet number.
-2. Open `https://www.pickit.co.zw/admin`.
-3. Enter the founder bootstrap secret created for the project.
-4. The first administrator is granted the Founder role. The founder can then approve their own player profile and grant Super Admin, Finance, Support or Moderator roles to other registered players.
+The PickIt wallet uses the documented Lango direct-charge API, not an undocumented browser popup SDK:
 
-The bootstrap endpoint refuses to initialize if an administrator already exists.
+1. PickIt loads the available USD payment methods and confirms EcoCash is active.
+2. The server creates a pending wallet transaction with a unique PickIt reference.
+3. The server calls `POST /v1/payments` with amount in cents, `currency: USD`, `method: ecocash`, the customer's Zimbabwe MSISDN in international format, and an `Idempotency-Key`.
+4. Lango pushes an EcoCash approval prompt to the customer's phone. PickIt never collects the customer's EcoCash PIN.
+5. The Lango webhook signature is checked using HMAC-SHA256 over `{timestamp}.{raw_body}`, with a 300-second timestamp tolerance and constant-time comparison.
+6. PickIt independently retrieves `GET /v1/payments/{id}` and checks payment ID, reference, amount, currency and final status.
+7. Only `completed` or `settled` payments are credited through the atomic `pickit_lango_credit_deposit` database function. Duplicate events do not credit twice.
+8. `unknown`, `unresolved` and awaiting-customer states stay pending. Failed/expired payments are marked failed; they are never credited.
 
-## Banner manager
+The payment-return page is informational only; returning to the site is not proof of payment. The wallet's status check independently verifies with Lango before crediting.
 
-In `/admin` → Banners:
-- Create up to four banners total.
-- Choose an uploaded image (JPG, PNG or WebP, up to 5 MB) or a text banner.
-- For image artwork, 2560 × 1440 px (16:9) is recommended; PickIt crops and scales responsively.
-- Select green or blue background for text banners.
-- Set Zimbabwe local start and end times.
-- Add an optional HTTPS click-through URL. Leave it blank for a non-clickable banner.
-- Active banners scroll above sign-in, registration and the signed-in dashboard.
+### Safe activation order
 
-## Current operating safeguards
+1. Add the Lango sandbox secret key and webhook signing secret to Netlify.
+2. Register the webhook URL with Lango.
+3. Keep both feature flags false while verifying method discovery, EcoCash push, webhook signature, duplicate delivery, failed payment and status polling in sandbox.
+4. Only after successful tests and receipt of the live credentials, set `LANGO_ENABLED=true` and `REAL_MONEY_FEATURES_ENABLED=true` in Production, then trigger a new deploy.
 
-- New player profiles are pending until an administrator approves them.
-- New challenges are submitted for review. An administrator can approve or cancel them.
-- A challenge can have only one opponent request in the pending/accepted state.
-- Support tickets and admin actions are recorded for review.
-- Deposits are being moved to Linkwa and remain disabled until the exact checkout API and signed/verified payment callback are implemented and tested. Withdrawals use manual processing: funds are reserved when requested, approved finance staff pay the destination outside PickIt, then mark the request completed. Rejecting a request returns the reserved funds to the player's balance.
+## Registration and sign-in
 
-## Support
+PickIt registration uses a Zimbabwe Econet number and a six-digit PIN. It does not send SMS OTP or email verification.
 
-Email: betitforever@gmail.com  
-Phone: 0711325702
+Supabase Auth must have the Email provider enabled with Confirm email turned off. PickIt maps the normalized phone number to an internal email-shaped identity; players do not enter or need an email address. Account recovery and phone-number disputes go through PickIt support/admin review.
 
-The Terms and Privacy pages are operational drafts and require Zimbabwe-specific legal review before commercial real-money launch.
+## Administrator access
 
+Administrator membership is stored in `admin_users`, not inferred from a player-editable profile field. The first founder is created once through the one-time bootstrap form. The founder can grant or revoke approved staff roles. The dashboard and admin route check the active membership.
 
-## Linkwa deposits and manual withdrawals
+## Wallet and withdrawals
 
-Linkwa is the selected deposit provider. Configure these server-only production variables in Vercel:
+- Deposit status is provider-confirmed. A return URL or browser message cannot credit the wallet.
+- Manual withdrawals reserve the requested wallet amount when submitted.
+- Founder, Super Admin or Finance staff may mark a withdrawal paid only after the external transfer has actually been sent.
+- Rejecting a pending withdrawal releases the reserved funds.
+- Admin funding and payment actions are recorded in the audit log.
 
-- `LINKWA_BASE_URL=https://linkwa.co.zw/api/v1/third-party`
-- `LINKWA_API_KEY`
-- `LINKWA_WEBHOOK_SECRET`
-- `LINKWA_ENABLED=false` until the checkout and payment verification callback are implemented and tested.
-- `REAL_MONEY_FEATURES_ENABLED=false` until end-to-end payment and wallet tests pass.
+## Games
 
-Manual withdrawals are implemented separately from the deposit provider. The player supplies a receiving method and destination, PickIt reserves the requested balance, and only Founder, Super Admin or Finance staff can mark a request paid or reject it. A rejection releases the reserved funds. Mark a request paid only after the transfer has actually been sent.
+- Online checkers is backed by Supabase rows and server routes.
+- Scheduled matches have a five-minute ready-up window once the scheduled time is reached.
+- Each active turn has a ten-second deadline enforced by server-side game state.
+- Arm wrestling matches are persisted and moves are handled through server-side database functions.
 
-Linkwa checkout creation and signed webhook verification are implemented. The webhook independently checks payment status with Linkwa before crediting. Keep the feature flags off until merchant credentials and an end-to-end test payment are confirmed.
+## Database migration caution
+
+The live Supabase project has applied migrations that are not all represented in the current GitHub migration folder. Do not run `supabase db reset` or blindly replay migrations against production. Reconcile the complete migration history before provisioning a fresh project or making schema changes.
