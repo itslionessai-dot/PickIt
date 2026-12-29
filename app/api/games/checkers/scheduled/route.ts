@@ -40,8 +40,6 @@ export async function POST(request: Request) {
   const { data: { user } } = await auth.auth.getUser();
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   const db = createAdminClient();
-  const { data: profile } = await db.from("profiles").select("status").eq("id", user.id).maybeSingle();
-  if (profile?.status !== "active") return NextResponse.json({ error: "Your account must be active to schedule a game." }, { status: 403 });
   const body = await request.json().catch(() => ({}));
   const title = String(body.title ?? "Scheduled Checkers Match").trim().slice(0, 70) || "Scheduled Checkers Match";
   const scheduledAt = new Date(String(body.scheduledAt ?? ""));
