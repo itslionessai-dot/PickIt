@@ -55,6 +55,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Enter a valid Econet number beginning 077 or 078." }, { status: 400 });
   }
 
+  // Never create a second charge while this player already has an unresolved deposit.
+  const { data: existingPending, error: pendingError } = await db.from("wallet_transactions")
+    .select("reference,provider_reference,metadata")
+    .eq("user_id", user.id)
+    .eq("provider", "lango")
+    .eq("kind", "deposit")
+    .eq("status", "pending")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (pendingError) {
+    return NextResponse.json({ error: "Could not check for an existing pending deposit." }, { status: 500 });
+  }
+  if (existingPending) {
+    return NextResponse.json({
+      transaction_reference: existingPending.reference,
+      payment_id: existingPending.provider_reference ?? existingPending.metadata?.lango_payment_id ?? null,
+      status: existingPending.metadata?.lango_status ?? "pending",
+      message: "You already have a deposit awaiting confirmation. Do not start another payment; check the existing deposit status first."
+    });
+  }
+
   const baseUrl = langoBaseUrl();
   try {
     const methodsResponse = await fetch(`${baseUrl}/v1/payment-methods?currency=USD`, {
