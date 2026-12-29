@@ -4,7 +4,13 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 
-const METHODS = ["EcoCash", "OneMoney", "InnBucks", "SmileCash", "Bank transfer", "Other"];
+function normalizeEconet(value: unknown) {
+  let digits = String(value ?? "").replace(/\\D/g, "");
+  if (digits.startsWith("263")) digits = "0" + digits.slice(3);
+  if (!digits.startsWith("0") && /^[78]/.test(digits)) digits = "0" + digits;
+  if (!/^07[78]\\d{7}$/.test(digits)) return null;
+  return "263" + digits.slice(1);
+}
 
 export async function POST(request: Request) {
   const auth = await createClient();
