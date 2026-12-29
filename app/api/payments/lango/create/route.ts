@@ -46,8 +46,8 @@ export async function POST(request: Request) {
     .eq("id", user.id)
     .maybeSingle();
 
-  if (profileError || profile?.status !== "active") {
-    return NextResponse.json({ error: "Your PickIt account must be active before depositing." }, { status: 403 });
+  if (profileError || !profile) {
+    return NextResponse.json({ error: "PickIt profile could not be loaded." }, { status: 403 });
   }
 
   const msisdn = normalizeEconet(body.msisdn || profile.econet_number || profile.phone);
