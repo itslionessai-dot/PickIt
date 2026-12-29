@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   if (game.creator_id === user.id) return NextResponse.json({ error: "You cannot join your own game." }, { status: 400 });
   if (game.opponent_id) return NextResponse.json({ error: "This game already has an opponent." }, { status: 409 });
   if (game.status !== "open" || new Date(game.scheduled_at).getTime() < Date.now()) return NextResponse.json({ error: "This game is no longer accepting players." }, { status: 409 });
-  const { data, error } = await db.from("checkers_scheduled_games").update({ opponent_id: user.id, status: "scheduled", turn_expires_at: new Date(new Date(game.scheduled_at).getTime() + 10_000).toISOString(), updated_at: new Date().toISOString() })
+  const { data, error } = await db.from("checkers_scheduled_games").update({ opponent_id: user.id, status: "scheduled", turn_expires_at: null, ready_deadline_at: new Date(new Date(game.scheduled_at).getTime() + 5 * 60_000).toISOString(), updated_at: new Date().toISOString() })
     .eq("id", game.id).is("opponent_id", null).eq("status", "open").select("*").maybeSingle();
   if (error || !data) return NextResponse.json({ error: "Someone else just joined this game. Refresh the list." }, { status: 409 });
   return NextResponse.json({ game: data, message: "You joined the game. Be ready at the scheduled time." });
