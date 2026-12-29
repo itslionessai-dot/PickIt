@@ -186,7 +186,7 @@ export default function DashboardClient({ profile, userId, adminRole, pendingDep
           <section className="player-section"><div className="section-heading"><div><span className="panel-kicker">YOUR ACTIVITY</span><h2>Recent challenges</h2></div><button className="text-action" onClick={() => setTab("games")}>View all ↗</button></div>{items.slice(0, 4).length ? items.slice(0, 4).map(item => <article className="activity-row" key={item.id}><span className="activity-mark">◈</span><div><strong>{item.title}</strong><small>{item.code} · {new Date(item.created_at).toLocaleString()}</small></div><span className={"challenge-status " + item.status}>{item.status.replaceAll("_", " ")}</span></article>) : <p className="empty-copy">Your activity will appear here when you join or create a challenge.</p>}</section>
         </>}
 
-        {tab === "cards" && <LuckyCards userId={userId} />}
+        {tab === "cards" && <LuckyCards />}
 
         {tab === "checkers" && <OnlineCheckers userId={userId} />}
 
