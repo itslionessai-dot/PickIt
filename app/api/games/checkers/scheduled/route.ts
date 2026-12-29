@@ -14,11 +14,11 @@ export async function GET() {
   const db = createAdminClient();
   const nowDate = new Date();
   const now = nowDate.toISOString();
-  const { data: dueGames } = await db.from("checkers_scheduled_games").select("id,status,scheduled_at,turn_expires_at,current_turn,creator_id,opponent_id,turn_number")
+  const { data: dueGames } = await db.from("checkers_scheduled_games").select("id,status,scheduled_at,ready_deadline_at,creator_ready,opponent_ready,turn_expires_at,current_turn,creator_id,opponent_id,turn_number")
     .in("status", ["scheduled", "active"]).not("opponent_id", "is", null);
   for (const game of dueGames ?? []) {
-    if (game.status === "scheduled" && new Date(game.scheduled_at).getTime() <= nowDate.getTime()) {
-      await db.from("checkers_scheduled_games").update({ status: "active", started_at: now, turn_expires_at: game.turn_expires_at ?? new Date(nowDate.getTime() + 10_000).toISOString(), updated_at: now }).eq("id", game.id).eq("status", "scheduled");
+    if (game.status === "scheduled" && game.ready_deadline_at && new Date(game.ready_deadline_at).getTime() < nowDate.getTime() && (!game.creator_ready || !game.opponent_ready)) {
+      await db.from("checkers_scheduled_games").update({ status: "cancelled", updated_at: now }).eq("id", game.id).eq("status", "scheduled");
     } else if (game.status === "active" && game.turn_expires_at && new Date(game.turn_expires_at).getTime() <= nowDate.getTime()) {
       const winnerId = game.current_turn === "red" ? game.opponent_id : game.creator_id;
       await db.from("checkers_scheduled_games").update({ status: "completed", winner_id: winnerId, completed_at: now, updated_at: now }).eq("id", game.id).eq("turn_number", game.turn_number).eq("status", "active");
