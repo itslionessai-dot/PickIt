@@ -48,6 +48,10 @@ export async function POST(request: Request) {
     const payment = unwrapLangoPayment(await langoRequest<any>(`/payments/${encodeURIComponent(paymentId)}`));
     const db = createAdminClient();
 
+    if (payment.id !== paymentId) {
+      return NextResponse.json({ error: "Lango returned a different payment id." }, { status: 409 });
+    }
+
     if (isFailedLangoPayment(payment.status)) {
       await db.from("wallet_transactions")
         .update({ status: "failed", metadata: { lango_status: payment.status, lango_event_id: event.id, updated_from_webhook_at: new Date().toISOString() } })
