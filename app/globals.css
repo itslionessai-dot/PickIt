@@ -223,3 +223,15 @@
 .lucky-dot{width:9px;height:9px;border-radius:50%;background:#aaa}.lucky-dot.red{background:#e34c57}.lucky-dot.black{background:#c7d3c9}
 .lucky-winner-mark{color:#c6ff4d}.lucky-payout{color:#c6ff4d}
 @media(max-width:650px){.lucky-bet-form{grid-template-columns:1fr 1fr}.lucky-bet-form>.btn{grid-column:1/-1}.lucky-card-stage{min-height:185px}.lucky-player-row{grid-template-columns:10px minmax(0,1fr) 45px 65px;font-size:10px}}
+
+
+/* EcoCash wallet controls */
+.wallet-phone-field{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.035)}
+.wallet-phone-field>span{color:var(--green);font-weight:800;white-space:nowrap}
+.wallet-phone-field input{width:100%;min-width:0;border:0!important;outline:0!important;background:transparent!important;color:var(--text)!important;padding:12px 0!important;box-shadow:none!important}
+.payment-method-static{display:flex;flex-direction:column;gap:7px;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025)}
+.payment-method-static small{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:1.4px}
+.payment-method-static strong{color:var(--text);font-size:14px}
+.payment-spinner{display:inline-block;width:15px;height:15px;flex:0 0 15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:pickit-spin .7s linear infinite}
+@keyframes pickit-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.payment-spinner{animation:none;border-right-color:currentColor}}
