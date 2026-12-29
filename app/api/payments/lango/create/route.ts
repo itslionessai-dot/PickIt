@@ -24,8 +24,15 @@ export async function POST(request: Request) {
 
   const baseUrl = process.env.LANGO_BASE_URL?.replace(/\/+$/, "");
   const secretKey = process.env.LANGO_SK;
-  if (!baseUrl || !secretKey) {
-    return NextResponse.json({ error: "Lango server configuration is incomplete." }, { status: 503 });
+  const missing = [
+    !baseUrl && "LANGO_BASE_URL",
+    !secretKey?.trim() && "LANGO_SK",
+    !process.env.LANGO_WEBHOOK_SECRET?.trim() && "LANGO_WEBHOOK_SECRET",
+    !process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() && "SUPABASE_SERVICE_ROLE_KEY",
+    !process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() && "NEXT_PUBLIC_SUPABASE_URL"
+  ].filter(Boolean);
+  if (missing.length) {
+    return NextResponse.json({ error: "Deposit setup is incomplete. Missing production setting(s): " + missing.join(", ") }, { status: 503 });
   }
 
   let body: { amount?: unknown; phone?: unknown; method?: unknown };
