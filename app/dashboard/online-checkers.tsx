@@ -117,7 +117,7 @@ export default function OnlineCheckers({ userId }: { userId: string }) {
   }
 
   return <div className="online-checkers">
-    <div className="page-intro"><span className="panel-kicker">GAME 02 / SCHEDULED ARENA</span><h1>PickIt <span>Checkers.</span></h1><p>Arrange a match, invite an opponent and play together on the same live 10×10 international draughts board. Every move is validated and saved by the server.</p></div>
+    <div className="page-intro"><span className="panel-kicker">CHECKERS / LIVE ARENA</span><h1>PickIt <span>Checkers.</span></h1><p>Arrange a match, invite an opponent and play together on the same live 12×12 draughts board. Every move is validated and saved by the server.</p></div>
     {notice && <div className="player-notice" role="status">{notice}<button onClick={() => setNotice("")}>×</button></div>}
     <div className="scheduled-grid">
       <section className="panel-card">
@@ -156,7 +156,7 @@ export default function OnlineCheckers({ userId }: { userId: string }) {
       {selected.status === "scheduled" && selected.opponent_id && <div className="online-match-meta">Ready status · Red: {selected.creator_ready ? "Ready" : "Not ready"} · Black: {selected.opponent_ready ? "Ready" : "Not ready"}{selected.ready_deadline_at ? " · Ready window closes " + new Date(selected.ready_deadline_at).toLocaleTimeString() : ""}</div>}
       <div className="checkers-board international-board" role="grid" aria-label="Live international draughts board">{selected.board.map((line, row) => line.map((piece, col) => <button key={row + "-" + col} aria-label={"Row " + (row + 1) + " column " + (col + 1)} className={"checker-square " + ((row + col) % 2 ? "dark" : "light") + (picked?.[0] === row && picked?.[1] === col ? " selected" : "")} onClick={() => chooseSquare(row, col)} disabled={!canPlay || busy}>{piece && <span className={"checker-piece " + piece.side + (piece.king ? " king" : "")}>{piece.king ? "BOBO" : ""}</span>}</button>))}</div>
       <div className="board-legend"><span>RED · {selected.board.flat().filter(p => p?.side === "red").length} pieces</span><span>BLACK · {selected.board.flat().filter(p => p?.side === "black").length} pieces</span></div>
-      <small>Official-style international draughts rules: compulsory maximum captures, backward captures by men, flying kings and multi-capture turns. Both players must ready up within five minutes of the scheduled time. Each turn has a 10-second server timer.</small>
+      <small>12×12 draughts rules: compulsory maximum captures, backward captures by men, flying kings and multi-capture turns. Both players must ready up within five minutes of the scheduled time. Each turn has a 10-second server timer.</small>
     </section>}
   </div>;
 }
