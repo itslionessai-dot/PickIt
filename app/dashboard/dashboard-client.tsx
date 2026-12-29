@@ -34,6 +34,8 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
   const [busy, setBusy] = useState(false);
   const [depositEnabled, setDepositEnabled] = useState(false);
   const [depositAmount, setDepositAmount] = useState("1.00");
+  const [depositPhone, setDepositPhone] = useState(profile.econet_number || "");
+  const [depositMethod, setDepositMethod] = useState("ecocash");
   const [depositNotice, setDepositNotice] = useState("");
   const [depositBusy, setDepositBusy] = useState(false);
   const [withdrawMethod, setWithdrawMethod] = useState("EcoCash");
@@ -58,7 +60,7 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
   }
   useEffect(() => {
     void load();
-    void fetch("/api/payments/linkwa/config", { cache: "no-store" }).then(response => response.json()).then(data => setDepositEnabled(Boolean(data.enabled))).catch(() => setDepositEnabled(false));
+    void fetch("/api/payments/lango/config", { cache: "no-store" }).then(response => response.json()).then(data => setDepositEnabled(Boolean(data.enabled))).catch(() => setDepositEnabled(false));
   }, []);
 
   useEffect(() => {
@@ -84,26 +86,27 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
     finally { setBusy(false); }
   }
 
-  async function startLinkwaDeposit(event: React.FormEvent<HTMLFormElement>) {
+  async function startLangoDeposit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setDepositBusy(true);
     setDepositNotice("");
     try {
-      const response = await fetch("/api/payments/linkwa/create", {
+      const response = await fetch("/api/payments/lango/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: Number(depositAmount) })
+        body: JSON.stringify({ amount: Number(depositAmount), phone: depositPhone, method: depositMethod })
       });
       const data = await response.json();
-      if (!response.ok || !data.checkout_url) throw new Error(data.error ?? "Could not start Linkwa checkout.");
-      window.location.assign(data.checkout_url);
+      if (!response.ok) throw new Error(data.error ?? "Could not start Lango payment.");
+      setDepositNotice(data.message ?? "Payment request submitted. Approve the prompt on your phone.");
+      setDepositBusy(false);
     } catch (error) {
       setDepositNotice(error instanceof Error ? error.message : "Could not start the deposit.");
       setDepositBusy(false);
     }
   }
 
-  async function requestManualWithdrawal(event: React.FormEvent<HTMLFormElement>) {
+    async function requestManualWithdrawal(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setWithdrawBusy(true);
     setDepositNotice("");
@@ -211,7 +214,7 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
         {tab === "wallet" && <><div className="page-intro"><span className="panel-kicker">PICKIT WALLET / USD</span><h1>Your money,<br/><span>your control.</span></h1><p>Manage your PickIt balance and request withdrawals.</p></div>
           <div className="wallet-hero"><div><span className="wallet-overline">AVAILABLE PICKIT BALANCE</span><strong>$ {Number(profile.wallet_balance || 0).toFixed(2)}</strong><small>USD · PickIt wallet</small></div><div className="wallet-hero-mark">P<span>.</span></div></div>
           <div className="wallet-grid">
-            <section className="panel-card wallet-actions-card"><span className="panel-kicker">DEPOSIT FUNDS · LINKWA</span><h2>Deposit to PickIt</h2><p className="wallet-description">Pay through Linkwa. Select EcoCash at checkout if it is available for your payment.</p>{depositEnabled ? <form className="stack-form" onSubmit={startLinkwaDeposit}><label>Amount (USD)<input type="number" min="1" max="500" step="0.01" required value={depositAmount} onChange={e=>setDepositAmount(e.target.value)}/></label><button className="btn btn-primary" disabled={depositBusy || profile.status !== "active"}>{depositBusy ? "Opening Linkwa…" : "Continue to Linkwa ↗"}</button></form> : <div className="wallet-paused-note"><strong>Linkwa deposits are not enabled yet.</strong><p>Deposits will open after the Linkwa merchant configuration and verified payment callback have been tested.</p></div>}</section>
+            <section className="panel-card wallet-actions-card"><span className="panel-kicker">DEPOSIT FUNDS · LANGO</span><h2>Deposit to PickIt</h2><p className="wallet-description">Pay directly through Lango. Approve the mobile-money prompt on your phone.</p>{depositEnabled ? <form className="stack-form" onSubmit={startLangoDeposit}><label>Amount (USD)<input type="number" min="1" max="500" step="0.01" required value={depositAmount} onChange={e=>setDepositAmount(e.target.value)}/></label><label>Mobile money method<select value={depositMethod} onChange={e=>setDepositMethod(e.target.value)}><option value="ecocash">EcoCash</option><option value="onemoney">OneMoney</option><option value="innbucks">InnBucks</option></select></label><label>Mobile number<input type="tel" required value={depositPhone} onChange={e=>setDepositPhone(e.target.value)} placeholder="0771234567"/></label><button className="btn btn-primary" disabled={depositBusy || profile.status !== "active"}>{depositBusy ? "Sending payment request…" : "Request payment ↗"}</button></form> : <div className="wallet-paused-note"><strong>Lango deposits are not enabled yet.</strong><p>Payment requests will open after the Lango live keys and webhook secret are added.</p></div>}</section>
             <section className="panel-card wallet-connect-card"><span className="panel-kicker">MANUAL WITHDRAWAL REQUEST</span><h2>Request a withdrawal</h2><p className="wallet-description">Choose where you want to receive your money. PickIt staff will process the payment manually and update the request after sending it.</p>
               <form className="stack-form" onSubmit={requestManualWithdrawal}>
                 <label>Amount (USD)<input type="number" min="1" max="500" step="0.01" required value={withdrawAmount} onChange={e=>setWithdrawAmount(e.target.value)}/></label>
@@ -222,7 +225,7 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
             </section>
           </div>
           {depositNotice && <div className="form-notice" role="status">{depositNotice}</div>}
-          <div className="payment-flags"><span>Deposits <b>Linkwa · EcoCash if enabled</b></span><span>Withdrawals <b>Manual processing</b></span><span>Currency <b>USD</b></span></div>
+          <div className="payment-flags"><span>Deposits <b>Lango · EcoCash / OneMoney / InnBucks</b></span><span>Withdrawals <b>Manual processing</b></span><span>Currency <b>USD</b></span></div>
         </>}{tab === "support" && <><div className="page-intro"><span className="panel-kicker">WE ARE HERE TO HELP</span><h1>Player <span>support.</span></h1><p>Send a support request for account access, profile details or platform questions.</p></div><section className="panel-card support-panel"><h2>Contact PickIt support</h2><form className="stack-form" onSubmit={sendSupport}><label>Subject<input value={supportSubject} onChange={e => setSupportSubject(e.target.value)} minLength={3} maxLength={120} required/></label><label>Message<textarea value={supportMessage} onChange={e => setSupportMessage(e.target.value)} minLength={10} maxLength={3000} required/></label><button className="btn btn-primary" disabled={busy}>Send support request ↗</button></form></section></>}
 
         {tab === "profile" && <><div className="page-intro"><span className="panel-kicker">YOUR DETAILS</span><h1>Player <span>profile.</span></h1><p>Review the account details associated with your PickIt profile.</p></div><section className="panel-card profile-details"><div><small>USERNAME</small><strong>{profile.username}</strong></div><div><small>ECONET NUMBER</small><strong>{profile.econet_number}</strong></div><div><small>ACCOUNT STATUS</small><strong>{profile.status}</strong></div><div><small>ACCOUNT TYPE</small><strong>{profile.role === "admin" ? "Administrator" : "Player"}</strong></div></section></>}
