@@ -36,6 +36,11 @@ export async function POST(request: Request) {
   if (!side) return NextResponse.json({ error: "You are not a player in this match." }, { status: 403 });
   if (match.current_turn !== side) return NextResponse.json({ error: "It is your opponent's turn." }, { status: 409 });
 
+  const from = body.from as [number, number];
+  const to = body.to as [number, number];
+  if (match.turn_expires_at && new Date(match.turn_expires_at).getTime() <= Date.now()) {
+    return NextResponse.json({ error: "Your turn expired. The match will be closed when the board refreshes." }, { status: 409 });
+  }
   const board = match.board as Board;
   if (!Array.isArray(board) || board.length !== 12 || board.some(row => !Array.isArray(row) || row.length !== 12)) {
     return NextResponse.json({ error: "The match board is invalid. Cancel and start a new match." }, { status: 500 });
@@ -43,12 +48,12 @@ export async function POST(request: Request) {
 
   const continuing = Array.isArray(match.turn_capture_piece);
   const forcedFrom = continuing ? match.turn_capture_piece as [number, number] : null;
-  if (forcedFrom && (body.from[0] !== forcedFrom[0] || body.from[1] !== forcedFrom[1])) {
+  if (forcedFrom && (from[0] !== forcedFrom[0] || from[1] !== forcedFrom[1])) {
     return NextResponse.json({ error: "Continue the capture with the same piece." }, { status: 409 });
   }
   const alreadyCaptured = (match.turn_captured ?? []) as [number, number][];
-  const legal = legalMoves(board, side, body.from, continuing, alreadyCaptured, false);
-  const move = legal.find(candidate => candidate.to[0] === body.to![0] && candidate.to[1] === body.to![1]);
+  const legal = legalMoves(board, side, from, continuing, alreadyCaptured, false);
+  const move = legal.find(candidate => candidate.to[0] === to[0] && candidate.to[1] === to[1]);
   if (!move) return NextResponse.json({ error: "That move is not legal." }, { status: 400 });
 
   let nextBoard: Board;
@@ -60,11 +65,11 @@ export async function POST(request: Request) {
   if (move.captured.length) {
     const captured = [...alreadyCaptured, ...move.captured];
     const interim = applyMove(board, move, false);
-    const further = legalMoves(interim, side, body.to, true, captured, false);
+    const further = legalMoves(interim, side, to, true, captured, false);
     if (further.length) {
       nextBoard = interim;
       nextTurn = side;
-      nextCapturePiece = body.to;
+      nextCapturePiece = to;
       nextCaptured = captured;
       turnFinished = false;
     } else {
