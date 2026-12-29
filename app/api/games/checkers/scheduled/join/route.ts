@@ -10,8 +10,6 @@ export async function POST(request: Request) {
   const code = String(body.code ?? "").trim().toUpperCase();
   if (!/^[A-Z2-9]{6}$/.test(code)) return NextResponse.json({ error: "Enter a valid six-character game code." }, { status: 400 });
   const db = createAdminClient();
-  const { data: profile } = await db.from("profiles").select("status").eq("id", user.id).maybeSingle();
-  if (profile?.status !== "active") return NextResponse.json({ error: "Your account must be active to join a game." }, { status: 403 });
   const { data: game } = await db.from("checkers_scheduled_games").select("*").eq("code", code).maybeSingle();
   if (!game) return NextResponse.json({ error: "Scheduled game not found." }, { status: 404 });
   if (game.creator_id === user.id) return NextResponse.json({ error: "You cannot join your own game." }, { status: 400 });
