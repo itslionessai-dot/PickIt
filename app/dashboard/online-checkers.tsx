@@ -9,7 +9,7 @@ type Game = {
   creator_name?: string; opponent_name?: string | null; scheduled_at: string;
   status: "open" | "scheduled" | "active" | "completed" | "cancelled";
   board: Board; current_turn: Side; winner_id: string | null; turn_capture_piece: [number, number] | null;
-  turn_captured: [number, number][]; turn_expires_at: string | null;
+  turn_captured: [number, number][]; turn_expires_at: string | null; creator_ready: boolean; opponent_ready: boolean; ready_deadline_at: string | null;
 };
 
 function localDateTime(value: Date) {
@@ -41,7 +41,7 @@ export default function OnlineCheckers({ userId }: { userId: string }) {
     }
   }
 
-  useEffect(() => { void loadGames(); const poll = window.setInterval(() => { setClock(Date.now()); void loadGames(); }, 8000); return () => window.clearInterval(poll); }, [selected?.id]);
+  useEffect(() => { void loadGames(); const poll = window.setInterval(() => { void loadGames(); }, 8000); const tick = window.setInterval(() => setClock(Date.now()), 1000); return () => { window.clearInterval(poll); window.clearInterval(tick); }; }, [selected?.id]);
   useEffect(() => {
     const channel = supabase.channel("pickit-checkers-scheduled")
       .on("postgres_changes", { event: "*", schema: "public", table: "checkers_scheduled_games" }, payload => {
@@ -77,6 +77,18 @@ export default function OnlineCheckers({ userId }: { userId: string }) {
     finally { setBusy(false); }
   }
 
+  async function readyGame() {
+    if (!selected) return;
+    setBusy(true); setNotice("");
+    try {
+      const response = await fetch("/api/games/checkers/scheduled/ready", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gameId: selected.id }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Could not confirm readiness.");
+      setSelected(data.game); setNotice(data.message); await loadGames();
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Could not ready up."); }
+    finally { setBusy(false); }
+  }
+
   async function moveTo(row: number, col: number) {
     if (!selected || !picked || !canPlay) return;
     setBusy(true); setNotice("");
@@ -91,8 +103,11 @@ export default function OnlineCheckers({ userId }: { userId: string }) {
 
   const mySide: Side | null = selected ? (selected.creator_id === userId ? "red" : selected.opponent_id === userId ? "black" : null) : null;
   const scheduledTime = selected ? new Date(selected.scheduled_at).getTime() : 0;
-  const canPlay = Boolean(selected && selected.opponent_id && mySide && scheduledTime <= clock && ["scheduled", "active"].includes(selected.status) && !selected.winner_id && selected.current_turn === mySide);
+  const canPlay = Boolean(selected && selected.opponent_id && mySide && selected.status === "active" && !selected.winner_id && selected.current_turn === mySide);
   const minsUntil = selected ? Math.max(0, Math.ceil((scheduledTime - clock) / 60000)) : 0;
+  const myReady = Boolean(selected && mySide === "red" ? selected.creator_ready : selected?.opponent_ready);
+  const canReady = Boolean(selected && selected.status === "scheduled" && selected.opponent_id && mySide && scheduledTime <= clock && selected.ready_deadline_at && new Date(selected.ready_deadline_at).getTime() >= clock && !myReady);
+  const turnSeconds = selected?.turn_expires_at ? Math.max(0, Math.ceil((new Date(selected.turn_expires_at).getTime() - clock) / 1000)) : null;
 
   function chooseSquare(row: number, col: number) {
     if (!selected || !canPlay) return;
@@ -130,14 +145,18 @@ export default function OnlineCheckers({ userId }: { userId: string }) {
       <div className="online-match-meta">
         {selected.status === "open" ? "Waiting for an opponent to join. Share code " + selected.code + "." :
           selected.status === "completed" ? (selected.winner_id === userId ? "You won the match!" : "Match completed.") :
+          selected.status === "cancelled" ? "The match was cancelled because both players did not ready up within five minutes." :
           minsUntil > 0 ? "Scheduled to begin in about " + minsUntil + " minute(s)." :
+          selected.status === "scheduled" ? (myReady ? "You're ready. Waiting for your opponent to confirm." : "Both players must tap Ready within five minutes of the scheduled time.") :
           !mySide ? "You are viewing this match." :
-          canPlay ? "Your turn (" + mySide.toUpperCase() + "). You have 10 seconds to move." :
-          "Opponent's turn. The board updates automatically."}
+          canPlay ? "Your turn (" + mySide.toUpperCase() + "). " + (turnSeconds ?? 10) + " seconds remaining." :
+          "Opponent's turn. " + (turnSeconds ?? 10) + " seconds remaining. The board updates automatically."}
       </div>
+      {canReady && <button className="btn btn-primary" onClick={() => void readyGame()} disabled={busy}>I'm ready ↗</button>}
+      {selected.status === "scheduled" && selected.opponent_id && <div className="online-match-meta">Ready status · Red: {selected.creator_ready ? "Ready" : "Not ready"} · Black: {selected.opponent_ready ? "Ready" : "Not ready"}{selected.ready_deadline_at ? " · Ready window closes " + new Date(selected.ready_deadline_at).toLocaleTimeString() : ""}</div>}
       <div className="checkers-board international-board" role="grid" aria-label="Live international draughts board">{selected.board.map((line, row) => line.map((piece, col) => <button key={row + "-" + col} aria-label={"Row " + (row + 1) + " column " + (col + 1)} className={"checker-square " + ((row + col) % 2 ? "dark" : "light") + (picked?.[0] === row && picked?.[1] === col ? " selected" : "")} onClick={() => chooseSquare(row, col)} disabled={!canPlay || busy}>{piece && <span className={"checker-piece " + piece.side + (piece.king ? " king" : "")}>{piece.king ? "BOBO" : ""}</span>}</button>)))}</div>
       <div className="board-legend"><span>RED · {selected.board.flat().filter(p => p?.side === "red").length} pieces</span><span>BLACK · {selected.board.flat().filter(p => p?.side === "black").length} pieces</span></div>
-      <small>Official-style international draughts rules: compulsory maximum captures, backward captures by men, flying kings and multi-capture turns. Each turn has a 10-second server timer.</small>
+      <small>Official-style international draughts rules: compulsory maximum captures, backward captures by men, flying kings and multi-capture turns. Both players must ready up within five minutes of the scheduled time. Each turn has a 10-second server timer.</small>
     </section>}
   </div>;
 }
