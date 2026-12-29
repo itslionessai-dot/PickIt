@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   const { data: { user } } = await auth.auth.getUser();
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
 
-  if (process.env.LANGO_ENABLED !== "true" || process.env.REAL_MONEY_FEATURES_ENABLED !== "true") {
+  if (process.env.LANGO_ENABLED !== "true") {
     return NextResponse.json({ error: "Lango deposits are not enabled yet." }, { status: 503 });
   }
 
