@@ -4,18 +4,17 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import BannerStrip from "@/app/components/banner-strip";
-import ArmWrestlingGame from "./arm-wrestling";
+import LuckyCards from "./lucky-cards";
 import OnlineCheckers from "./online-checkers";
 
 type Profile = { username: string; status: string; econet_number: string; demo_balance: number; wallet_balance: number; role?: string };
 type Challenge = { id: string; code: string; title: string; description: string; stake: number; status: string; creator_side: string; created_at: string };
-type Tab = "overview" | "betting" | "checkers" | "games" | "wallet" | "support" | "profile";
+type Tab = "overview" | "cards" | "checkers" | "wallet" | "support" | "profile";
 
 const tabs: { id: Tab; label: string; icon: string }[] = [
   { id: "overview", label: "Overview", icon: "⌂" },
-  { id: "betting", label: "Betting", icon: "◈" },
+  { id: "cards", label: "Lucky Cards", icon: "♠" },
   { id: "checkers", label: "Checkers", icon: "▦" },
-  { id: "games", label: "My games", icon: "▣" },
   { id: "wallet", label: "Wallet", icon: "◇" },
   { id: "support", label: "Support", icon: "?" },
   { id: "profile", label: "Profile", icon: "○" },
@@ -53,7 +52,6 @@ export default function DashboardClient({ profile, userId, adminRole, pendingDep
     if (response.ok) setItems((data.challenges ?? []).filter((item: Challenge) => item.status !== "pending_review"));
   }
   useEffect(() => {
-    void load();
     void fetch("/api/payments/lango/config", { cache: "no-store" }).then(response => response.json()).then(data => { setDepositEnabled(Boolean(data.enabled)); setWalletOperationsEnabled(Boolean(data.walletOperationsEnabled)); }).catch(() => { setDepositEnabled(false); setWalletOperationsEnabled(false); });
   }, []);
 
@@ -162,7 +160,7 @@ export default function DashboardClient({ profile, userId, adminRole, pendingDep
   }
 
   async function signOut() { await supabase.auth.signOut(); router.push("/"); router.refresh(); }
-  const activeGames = items.filter(item => ["open", "active"].includes(item.status)).length;
+  
 
   return <main className="workspace dashboard-v2">
     <div className="dashboard-frame">
@@ -180,31 +178,28 @@ export default function DashboardClient({ profile, userId, adminRole, pendingDep
         <BannerStrip />
 
         {notice && <div className="player-notice" role="status">{notice}<button onClick={() => setNotice("")}>×</button></div>}
-        {profile.status !== "active" && <div className="notice-panel">Your account is awaiting administrator approval. You can explore PickIt, but account-controlled activities remain locked until approval.</div>}
 
         {tab === "overview" && <>
           <section className="player-welcome"><div><div className="eyebrow"><span className="pulse" /> YOUR PICKIT SPACE</div><h1>Welcome back,<br/><span>{profile.username}.</span></h1><p>Your place for competitive play. Choose a game, explore challenges and keep track of your activity.</p></div><div className="welcome-mark">P<span>.</span></div></section>
-          <div className="overview-metrics"><article><small>ACCOUNT STATUS</small><strong className="metric-green">{profile.status.toUpperCase()}</strong><span>Player account</span></article><article><small>WALLET BALANCE</small><strong>$ {Number(profile.demo_balance || 0).toFixed(2)}</strong><span>Account funds</span></article><article><small>OPEN CHALLENGES</small><strong>{activeGames}</strong><span>Community listings</span></article></div>
-          <div className="game-launch-grid"><button className="game-launch betting-launch" onClick={() => setTab("betting")}><span className="launch-icon">◈</span><span className="launch-kicker">GAME 01</span><strong>PickIt Betting</strong><small>Explore the challenge board</small><b>Open betting ↗</b></button><button className="game-launch checkers-launch" onClick={() => setTab("checkers")}><span className="launch-icon">▦</span><span className="launch-kicker">GAME 02 · NEW</span><strong>PickIt Checkers</strong><small>Play a classic strategy game</small><b>Open checkers ↗</b></button><button className="game-launch arm-launch" onClick={() => setTab("games")}><span className="launch-icon">💪</span><span className="launch-kicker">GAME 03 · ARCADE</span><strong>Arm Wrestling</strong><small>Find a live opponent and wrestle in real time</small><b>Enter the arcade ↗</b></button></div>
+          <div className="overview-metrics"><article><small>ACCOUNT STATUS</small><strong className="metric-green">{profile.status.toUpperCase()}</strong><span>Player account</span></article><article><small>WALLET BALANCE</small><strong>$ {Number(profile.demo_balance || 0).toFixed(2)}</strong><span>Account funds</span></article><article><small>AVAILABLE GAMES</small><strong>02</strong><span>Checkers and Lucky Cards</span></article></div>
+          <div className="game-launch-grid"><button className="game-launch betting-launch" onClick={() => setTab("cards")}><span className="launch-icon">♠</span><span className="launch-kicker">GAME 01</span><strong>Lucky Cards</strong><small>Choose red or black in a shared live round</small><b>Play Lucky Cards ↗</b></button><button className="game-launch checkers-launch" onClick={() => setTab("checkers")}><span className="launch-icon">▦</span><span className="launch-kicker">GAME 02</span><strong>PickIt Checkers</strong><small>Play on the 12×12 board</small><b>Open checkers ↗</b></button></div>
           <section className="player-section"><div className="section-heading"><div><span className="panel-kicker">YOUR ACTIVITY</span><h2>Recent challenges</h2></div><button className="text-action" onClick={() => setTab("games")}>View all ↗</button></div>{items.slice(0, 4).length ? items.slice(0, 4).map(item => <article className="activity-row" key={item.id}><span className="activity-mark">◈</span><div><strong>{item.title}</strong><small>{item.code} · {new Date(item.created_at).toLocaleString()}</small></div><span className={"challenge-status " + item.status}>{item.status.replaceAll("_", " ")}</span></article>) : <p className="empty-copy">Your activity will appear here when you join or create a challenge.</p>}</section>
         </>}
 
-        {tab === "betting" && <><div className="page-intro"><span className="panel-kicker">GAME 01 / PICKIT</span><h1>Betting <span>challenges.</span></h1><p>Create a practice listing or explore available challenges. Real-money transactions are disabled.</p></div><div className="workspace-grid"><section className="panel-card"><div className="panel-kicker">CREATE A LISTING</div><h2>Set up a challenge</h2><p>Listings are recorded for demonstration and moderation only. No money is collected, reserved or paid.</p><form onSubmit={createChallenge} className="stack-form"><label>Challenge title<input value={title} onChange={e => setTitle(e.target.value)} minLength={3} maxLength={80} required placeholder="e.g. Weekend face-off"/></label><label>Details<textarea value={description} onChange={e => setDescription(e.target.value)} maxLength={500} placeholder="Describe the challenge terms clearly."/></label><div className="form-two"><label>Demo amount<select value={stake} onChange={e => setStake(e.target.value)}>{[1, 5, 10, 20, 30, 50].map(value => <option key={value} value={value}>$ {value}</option>)}</select></label><label>Your side<select value={side} onChange={e => setSide(e.target.value)}><option value="black">BLACK</option><option value="yellow">YELLOW</option></select></label></div><button className="btn btn-primary" disabled={busy || profile.status !== "active"}>{busy ? "Saving…" : "Publish practice listing ↗"}</button></form></section><section className="panel-card"><div className="panel-kicker">COMMUNITY BOARD</div><h2>Explore challenges</h2><div className="challenge-list">{items.length ? items.map(item => <article className="challenge-row" key={item.id}><div><strong>{item.title}</strong><small>{item.code} · {item.creator_side.toUpperCase()} · $ {item.stake}</small></div><span className={"challenge-status " + item.status}>{item.status.replaceAll("_", " ")}</span></article>) : <p className="empty-copy">No listings yet. Be the first to create one.</p>}</div><form className="stack-form join-form" onSubmit={joinChallenge}><label>Join with a six-letter code<input value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 6))} minLength={6} maxLength={6} required placeholder="ABCDEF"/></label><button className="btn btn-outline" disabled={busy || profile.status !== "active"}>Request to join ↗</button></form></section></div></>}
+        {tab === "cards" && <LuckyCards userId={userId} />}
 
         {tab === "checkers" && <OnlineCheckers userId={userId} />}
-
-        {tab === "games" && <><div className="page-intro"><span className="panel-kicker">PICKIT ARCADE</span><h1>Play <span>games.</span></h1><p>Take a break and challenge yourself in the PickIt arcade.</p></div><ArmWrestlingGame userId={userId} /><section className="panel-card"><h2>Challenge history</h2>{items.length ? items.map(item => <article className="activity-row" key={item.id}><span className="activity-mark">◈</span><div><strong>{item.title}</strong><small>{item.code} · {new Date(item.created_at).toLocaleString()}</small></div><span className={"challenge-status " + item.status}>{item.status.replaceAll("_", " ")}</span></article>) : <p className="empty-copy">No games or challenges yet.</p>}</section></>}
 
         {tab === "wallet" && <><div className="page-intro"><span className="panel-kicker">PICKIT WALLET / USD</span><h1>Your money,<br/><span>your control.</span></h1><p>Manage your PickIt balance and request withdrawals.</p></div>
           <div className="wallet-hero"><div><span className="wallet-overline">AVAILABLE PICKIT BALANCE</span><strong>$ {Number(profile.wallet_balance || 0).toFixed(2)}</strong><small>USD · PickIt wallet</small></div><div className="wallet-hero-mark">P<span>.</span></div></div>
           <div className="wallet-grid">
-            <section className="panel-card wallet-actions-card"><span className="panel-kicker">DEPOSIT FUNDS · LANGO / ECOCASH</span><h2>Deposit to PickIt</h2><p className="wallet-description">Enter your Econet number. Lango sends an EcoCash approval prompt directly to your phone; PickIt never asks for your EcoCash PIN.</p>{depositEnabled ? <form className="stack-form" onSubmit={startLangoDeposit}><label>Amount (USD)<input type="number" min="1" max="500" step="0.01" required value={depositAmount} onChange={e=>setDepositAmount(e.target.value)}/></label><label>Econet / EcoCash number<input type="tel" inputMode="numeric" autoComplete="tel" required value={depositPhone} onChange={e=>setDepositPhone(e.target.value)} placeholder="0771234567"/></label><button className="btn btn-primary" disabled={depositBusy || profile.status !== "active"}>{depositBusy ? "Sending EcoCash prompt…" : "Send EcoCash prompt ↗"}</button></form> : <div className="wallet-paused-note"><strong>Lango deposits are not enabled yet.</strong><p>Deposits will open after the Lango API credentials and signed payment callback have been configured and tested.</p></div>}{pendingDepositReference && <div className="wallet-paused-note"><strong>Deposit reference: {pendingDepositReference}</strong><p>Do not start another deposit while this payment is pending.</p><button className="btn btn-outline" type="button" disabled={depositBusy} onClick={checkLangoDepositStatus}>{depositBusy ? "Checking…" : "Check payment status ↻"}</button></div>}</section>
+            <section className="panel-card wallet-actions-card"><span className="panel-kicker">DEPOSIT FUNDS · LANGO / ECOCASH</span><h2>Deposit to PickIt</h2><p className="wallet-description">Enter your Econet number. Lango sends an EcoCash approval prompt directly to your phone; PickIt never asks for your EcoCash PIN.</p>{depositEnabled ? <form className="stack-form" onSubmit={startLangoDeposit}><label>Amount (USD)<input type="number" min="1" max="500" step="0.01" required value={depositAmount} onChange={e=>setDepositAmount(e.target.value)}/></label><label>Econet / EcoCash number<input type="tel" inputMode="numeric" autoComplete="tel" required value={depositPhone} onChange={e=>setDepositPhone(e.target.value)} placeholder="0771234567"/></label><button className="btn btn-primary" disabled={depositBusy}>{depositBusy ? "Sending EcoCash prompt…" : "Send EcoCash prompt ↗"}</button></form> : <div className="wallet-paused-note"><strong>Lango deposits are not enabled yet.</strong><p>Deposits will open after the Lango API credentials and signed payment callback have been configured and tested.</p></div>}{pendingDepositReference && <div className="wallet-paused-note"><strong>Deposit reference: {pendingDepositReference}</strong><p>Do not start another deposit while this payment is pending.</p><button className="btn btn-outline" type="button" disabled={depositBusy} onClick={checkLangoDepositStatus}>{depositBusy ? "Checking…" : "Check payment status ↻"}</button></div>}</section>
             <section className="panel-card wallet-connect-card"><span className="panel-kicker">MANUAL WITHDRAWAL REQUEST</span><h2>Request a withdrawal</h2>{walletOperationsEnabled ? <><p className="wallet-description">Choose where you want to receive your money. PickIt staff will process the payment manually and update the request after sending it.</p>
               <form className="stack-form" onSubmit={requestManualWithdrawal}>
                 <label>Amount (USD)<input type="number" min="1" max="500" step="0.01" required value={withdrawAmount} onChange={e=>setWithdrawAmount(e.target.value)}/></label>
                 <label>Payment method<select value={withdrawMethod} onChange={e=>setWithdrawMethod(e.target.value)}><option>EcoCash</option><option>OneMoney</option><option>InnBucks</option><option>SmileCash</option><option>Bank transfer</option><option>Other</option></select></label>
                 <label>Destination number / account details<input required minLength={5} maxLength={80} value={withdrawDestination} onChange={e=>setWithdrawDestination(e.target.value)} placeholder="Enter your receiving number or account"/></label>
-                <button className="btn btn-primary" disabled={withdrawBusy || profile.status !== "active"}>{withdrawBusy ? "Submitting…" : "Submit withdrawal request ↗"}</button>
+                <button className="btn btn-primary" disabled={withdrawBusy}>{withdrawBusy ? "Submitting…" : "Submit withdrawal request ↗"}</button>
               </form></> : <div className="wallet-paused-note"><strong>Withdrawals are paused.</strong><p>Wallet payouts will open after the Lango payment credentials and signed webhook have been configured and verified.</p></div>}
             </section>
           </div>
