@@ -39,13 +39,13 @@ export default function PaymentReturnClient() {
     } finally {
       setBusy(false);
     }
-  }
+  }, [reference]);
 
   useEffect(() => {
     const value = new URLSearchParams(window.location.search).get("reference") ?? "";
     setReference(value);
     void check(value);
-  }, []);
+  }, [check]);
 
   return <main className="workspace"><div className="workspace-inner"><section className="panel-card bootstrap-card">
     <div className="eyebrow">PICKIT · LANGO PAYMENT STATUS</div>
