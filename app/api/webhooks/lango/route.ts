@@ -74,6 +74,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ received: true, pending: true, lango_status: payment.status });
     }
 
+    if (String(payment.method ?? "").toLowerCase() !== "ecocash") {
+      return NextResponse.json({ error: "Verified payment was not made through EcoCash." }, { status: 409 });
+    }
     if (payment.currency !== "USD" || !Number.isInteger(Number(payment.amount)) || Number(payment.amount) <= 0 || !payment.reference) {
       return NextResponse.json({ error: "Verified Lango payment details are incomplete or invalid." }, { status: 400 });
     }
