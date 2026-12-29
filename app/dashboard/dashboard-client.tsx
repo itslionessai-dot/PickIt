@@ -133,7 +133,7 @@ export default function DashboardClient({ profile, userId, adminRole, pendingDep
         <a className="player-brand" href="/"><span className="brand-icon">P</span><span>pick<span>it</span><i>.</i></span></a>
         <div className="sidebar-caption">PLAYER MENU</div>
         <nav className="player-nav" aria-label="Player navigation">
-          {tabs.map(item => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => { setTab(item.id); setNotice(""); }}><span className="nav-icon">{item.icon}</span>{item.label}{item.id === "checkers" && <em>NEW</em>}</button>)}{adminRole && <button onClick={() => router.push("/admin")}><span className="nav-icon">⚙</span>Admin</button>}
+          {tabs.map(item => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => { setTab(item.id); setNotice(""); }}><span className="nav-icon">{item.icon}</span>{item.label}</button>)}{adminRole && <button onClick={() => router.push("/admin")}><span className="nav-icon">⚙</span>Admin</button>}
         </nav>
         <div className="sidebar-bottom"><div className="sidebar-status"><span className="online-dot" /> Player account</div><button className="sidebar-signout" onClick={signOut}>↗ Sign out</button></div>
       </aside>
