@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { langoIsEnabled } from "@/lib/lango";
 
 export const runtime = "nodejs";
 
@@ -11,10 +10,6 @@ export async function POST(request: Request) {
   const auth = await createClient();
   const { data: { user } } = await auth.auth.getUser();
   if (!user) return NextResponse.json({ error: "Sign in to request a withdrawal." }, { status: 401 });
-  if (!langoIsEnabled()) {
-    return NextResponse.json({ error: "Wallet withdrawals are paused until the Lango payment configuration has been verified and enabled." }, { status: 503 });
-  }
-
   let body: any;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); }
   const amount = Number(body.amount);
