@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     !process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() && "NEXT_PUBLIC_SUPABASE_URL"
   ].filter(Boolean);
   if (missing.length) {
-    return NextResponse.json({ error: "Deposit setup is incomplete. Missing production setting(s): " + missing.join(", ") }, { status: 503 });
+    return NextResponse.json({ error: "Deposit setup is incomplete. Missing or invalid production setting(s): " + missing.join(", ") }, { status: 503 });
   }
 
   let body: { amount?: unknown; phone?: unknown; method?: unknown };
