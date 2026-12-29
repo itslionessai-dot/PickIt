@@ -21,7 +21,7 @@ const tabs: { id: Tab; label: string; icon: string }[] = [
   { id: "profile", label: "Profile", icon: "○" },
 ];
 
-export default function DashboardClient({ profile, userId, adminRole }: { profile: Profile; userId: string; adminRole?: string | null }) {
+export default function DashboardClient({ profile, userId, adminRole, pendingDepositReference: initialPendingDepositReference }: { profile: Profile; userId: string; adminRole?: string | null; pendingDepositReference?: string }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [tab, setTab] = useState<Tab>("overview");
@@ -35,7 +35,7 @@ export default function DashboardClient({ profile, userId, adminRole }: { profil
   const [depositEnabled, setDepositEnabled] = useState(false);
   const [depositAmount, setDepositAmount] = useState("1.00");
   const [depositPhone, setDepositPhone] = useState(profile.econet_number || "");
-  const [pendingDepositReference, setPendingDepositReference] = useState("");
+  const [pendingDepositReference, setPendingDepositReference] = useState(initialPendingDepositReference ?? "");
   const [depositNotice, setDepositNotice] = useState("");
   const [depositBusy, setDepositBusy] = useState(false);
   const [withdrawMethod, setWithdrawMethod] = useState("EcoCash");
