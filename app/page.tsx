@@ -107,7 +107,7 @@ export default function HomePage() {
             <div className="hero-copy fade-up">
               <div className="eyebrow"><span className="pulse" /> THE CHALLENGE STARTS HERE</div>
               <h1>Make your pick.<br /><span>Back your side.</span></h1>
-              <p>Zimbabwe’s P2P challenge platform. Challenge your people, choose BLACK or YELLOW, and bring the competition to life. Your side. Your people. Your call.</p>
+              <p>Play Checkers on a 12×12 board or join a live Lucky Cards round. Two games, one simple PickIt experience, built for mobile.</p>
               <div className="hero-buttons">
                 <button className="btn btn-primary btn-large" onClick={() => { setView("register"); setNotice(""); }}>Get started <span>↗</span></button>
                 <button className="btn btn-outline btn-large" onClick={() => setView("rules")}>Explore PickIt <span>↓</span></button>
@@ -119,12 +119,12 @@ export default function HomePage() {
               <div className="orbit orbit-a" /><div className="orbit orbit-b" />
               <div className="arena-card">
                 <div className="arena-top"><span className="live-tag"><i /> PICK YOUR SIDE</span><span className="arena-index">PKT / 001</span></div>
-                <div className="arena-heading">THE FACE-OFF</div>
-                <div className="arena-question">Who takes<br />the win?</div>
+                <div className="arena-heading">LUCKY CARDS</div>
+                <div className="arena-question">RED OR<br />BLACK?</div>
                 <div className="versus">
-                  <div className="team team-black"><small>TAKE SIDE</small><strong>BLACK</strong><span>01</span></div>
+                  <div className="team team-black"><small>CHOOSE</small><strong>RED</strong><span>01</span></div>
                   <div className="vs">VS</div>
-                  <div className="team team-yellow"><small>TAKE SIDE</small><strong>YELLOW</strong><span>02</span></div>
+                  <div className="team team-yellow"><small>CHOOSE</small><strong>BLACK</strong><span>02</span></div>
                 </div>
                 <div className="arena-bottom"><span>YOUR CALL. YOUR SIDE.</span><span className="arrow-round">↗</span></div>
               </div>
@@ -133,14 +133,14 @@ export default function HomePage() {
             </div>
           </section>
 
-          <section className="ticker" aria-label="PickIt features"><div className="ticker-track"><span>CHOOSE YOUR SIDE</span><b>✳</b><span>CREATE A CHALLENGE</span><b>✳</b><span>INVITE YOUR OPPONENT</span><b>✳</b><span>CHOOSE YOUR SIDE</span><b>✳</b><span>CREATE A CHALLENGE</span><b>✳</b></div></section>
+          <section className="ticker" aria-label="PickIt features"><div className="ticker-track"><span>PLAY CHECKERS</span><b>✳</b><span>JOIN LUCKY CARDS</span><b>✳</b><span>MAKE YOUR MOVE</span><b>✳</b><span>CHOOSE YOUR SIDE</span><b>✳</b><span>CREATE A CHALLENGE</span><b>✳</b></div></section>
 
           <section className="steps wrap" id="how">
-            <div className="section-intro"><div className="eyebrow">THE PLAYBOOK</div><h2>Three moves.<br /><span>One face-off.</span></h2><p>Getting into a challenge should be simple. PickIt keeps the experience clear from the first move.</p></div>
+            <div className="section-intro"><div className="eyebrow">THE PLAYBOOK</div><h2>Two games.<br /><span>One place to play.</span></h2><p>Choose a game, enter the live round or start a Checkers match, and follow the result.</p></div>
             <div className="step-grid">
-              <article className="step-card"><span className="step-no">01 / CREATE</span><div className="step-icon">＋</div><h3>Set the challenge</h3><p>Give your challenge a title, set the terms and choose your side.</p></article>
-              <article className="step-card"><span className="step-no">02 / INVITE</span><div className="step-icon step-icon-blue">⌁</div><h3>Share your code</h3><p>Invite one opponent with a unique challenge code to take the other side.</p></article>
-              <article className="step-card"><span className="step-no">03 / FOLLOW</span><div className="step-icon step-icon-yellow">↗</div><h3>Follow the action</h3><p>Keep track of your challenge and its status from your PickIt space.</p></article>
+              <article className="step-card"><span className="step-no">01 / CREATE</span><div className="step-icon">＋</div><h3>Choose your game</h3><p>Open Lucky Cards or start a 12×12 Checkers match.</p></article>
+              <article className="step-card"><span className="step-no">02 / INVITE</span><div className="step-icon step-icon-blue">⌁</div><h3>Join the action</h3><p>Choose RED or BLACK in Lucky Cards, or invite a Checkers opponent.</p></article>
+              <article className="step-card"><span className="step-no">03 / FOLLOW</span><div className="step-icon step-icon-yellow">↗</div><h3>Play and follow</h3><p>Watch the card reveal or play your turns on the Checkers board.</p></article>
             </div>
           </section>
 
@@ -164,7 +164,7 @@ export default function HomePage() {
         </section></>
       )}
 
-      {view === "rules" && <section className="rules-stage wrap"><button className="back-link" onClick={() => setView("home")}>← Back to PickIt</button><div className="eyebrow">THE PLAYBOOK</div><h1>Know the rules.<br /><span>Then make your pick.</span></h1><div className="rules-grid"><article><b>01</b><h3>Create</h3><p>Set a clear challenge title and description. Choose BLACK or YELLOW as your side.</p></article><article><b>02</b><h3>Invite</h3><p>Share your unique code with one opponent. They choose the other side to join.</p></article><article><b>03</b><h3>Play fair</h3><p>Challenge terms should be clear and agreed before the challenge begins.</p></article></div><button className="btn btn-primary btn-large" onClick={() => setView("register")}>Create account ↗</button></section>}
+      {view === "rules" && <section className="rules-stage wrap"><button className="back-link" onClick={() => setView("home")}>← Back to PickIt</button><div className="eyebrow">THE PLAYBOOK</div><h1>Know the rules.<br /><span>Then make your pick.</span></h1><div className="rules-grid"><article><b>01</b><h3>Create</h3><p>Choose Lucky Cards for a shared RED/BLACK card round, or Checkers for a 12×12 board match.</p></article><article><b>02</b><h3>Invite</h3><p>Lucky Cards runs automatically. Checkers lets you invite an opponent with a match code.</p></article><article><b>03</b><h3>Play fair</h3><p>The rules and results are shown in PickIt so players can follow each round.</p></article></div><button className="btn btn-primary btn-large" onClick={() => setView("register")}>Create account ↗</button></section>}
 
       <footer className="footer wrap"><a className="footer-brand" href="/">pick<span>it.</span></a><span>© {new Date().getFullYear()} PickIt · A Clan Tech experience</span><span className="footer-links"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:betitforever@gmail.com">Support</a></span><span>Service To The Community</span></footer>
     </main>
