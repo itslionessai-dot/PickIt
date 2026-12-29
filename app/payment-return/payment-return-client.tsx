@@ -9,7 +9,7 @@ export default function PaymentReturnClient() {
   const [message, setMessage] = useState("Checking the verified Lango payment status…");
   const [busy, setBusy] = useState(false);
 
-  const check = useCallback(async (referenceValue = reference) => {
+  const check = useCallback(async (referenceValue: string) => {
     if (!referenceValue) {
       setStatus("missing");
       setMessage("No PickIt deposit reference was supplied. Open your wallet to review any pending deposit.");
@@ -39,7 +39,7 @@ export default function PaymentReturnClient() {
     } finally {
       setBusy(false);
     }
-  }, [reference]);
+  }, []);
 
   useEffect(() => {
     const value = new URLSearchParams(window.location.search).get("reference") ?? "";
@@ -52,7 +52,7 @@ export default function PaymentReturnClient() {
     <h1>{status === "succeeded" ? "Payment confirmed." : status === "failed" ? "Payment not completed." : "Checking your payment."}</h1>
     <p>{message}</p>
     {reference && <p><strong>Deposit reference: {reference}</strong></p>}
-    {status !== "succeeded" && <button className="btn btn-outline" type="button" disabled={busy} onClick={() => void check()}>{busy ? "Checking…" : "Check payment again ↻"}</button>}
+    {status !== "succeeded" && <button className="btn btn-outline" type="button" disabled={busy} onClick={() => void check(reference)}>{busy ? "Checking…" : "Check payment again ↻"}</button>}
     <Link className="btn btn-primary" href="/dashboard">Return to PickIt</Link>
   </section></div></main>;
 }
