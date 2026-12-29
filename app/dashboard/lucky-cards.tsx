@@ -62,7 +62,7 @@ export default function LuckyCards() {
   const blackCount = state?.bets.filter(b => b.side === "black").length ?? 0;
 
   return <div className="lucky-cards">
-    <div className="page-intro"><span className="panel-kicker">PICKIT / GAME 02</span><h1>Lucky <span>Cards.</span></h1><p>Choose RED or BLACK. One card decides the round. The shared pool settles automatically.</p></div>
+    <div className="page-intro"><span className="panel-kicker">PICKIT / GAME 01</span><h1>Lucky <span>Cards.</span></h1><p>Choose RED or BLACK. One card decides the round. The shared pool settles automatically.</p></div>
     {notice && <div className="player-notice" role="status">{notice}<button onClick={() => setNotice("")}>×</button></div>}
     {round && <section className="lucky-arena panel-card">
       <div className="lucky-arena-top"><div><span className="panel-kicker">LIVE ROUND</span><h2>Round #{round.round_number}</h2></div><div className={"lucky-countdown " + (seconds <= 3 ? "urgent" : "")}><small>{phaseLabel}</small><strong>{seconds}s</strong></div></div>
