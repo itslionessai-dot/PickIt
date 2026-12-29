@@ -218,3 +218,59 @@
 .checkers-p2p-rules b{color:#4ce0c1;white-space:nowrap}
 @media(max-width:900px){.game-launch-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:650px){.dashboard-frame{padding-bottom:78px}.game-launch-grid{grid-template-columns:1fr 1fr}.checkers-p2p-head{align-items:stretch;flex-direction:column;padding:17px}.checkers-p2p-head .btn{width:100%}.checkers-scorebar{grid-template-columns:1fr 28px 1fr;gap:5px}.checkers-scorebar>div:not(.checkers-vs){padding:10px 8px;font-size:9px;gap:6px}.checkers-scorebar b{font-size:14px}.checkers-board-12{border-width:3px}.checkers-board-12 .checker-square.move-target{box-shadow:inset 0 0 0 2px #4ce0c1}.checkers-p2p-rules{flex-direction:column;gap:3px}}
+
+
+/* Live arm-wrestling arena */
+.arm-arena{display:grid;gap:16px;padding:clamp(15px,3vw,26px);border-color:rgba(132,180,230,.18);background:linear-gradient(145deg,#132a43,#0d1b2d)}
+.arm-arena-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.arm-arena-head h2{margin:7px 0;font-family:"Space Grotesk";font-size:24px}
+.arm-arena-head p{margin:0;color:#9eb4cc;font-size:11px;line-height:1.7}
+.arm-round-badge{display:flex;flex-direction:column;gap:4px;padding:10px 14px;border:1px solid rgba(77,157,255,.25);border-radius:11px;background:#0a1a2c}
+.arm-round-badge small,.arm-round-clock small,.arm-entry-row small{color:#809ab5;font-size:8px;font-weight:900;letter-spacing:1.3px}
+.arm-round-badge strong{font-family:"Space Grotesk";font-size:18px;color:#7ebaff}
+.arm-arena-stage{position:relative;display:grid;grid-template-columns:1fr 50px 1fr;align-items:center;min-height:250px;overflow:hidden;border:1px solid rgba(132,180,230,.15);border-radius:16px;background:radial-gradient(ellipse at 50% 85%,#1b3a57,#0b192a 65%);transition:all .35s}
+.arm-arena-vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 30%,#06101dcc 100%)}
+.arm-wrestler-side{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 0}
+.arm-wrestler{width:100%;max-width:220px;height:170px;overflow:visible;transition:transform .25s}
+.arm-wrestler-arm{transform-origin:112px 99px;transition:transform .3s}
+.arm-wrestler-side>b{font-family:"Space Grotesk";font-size:12px;letter-spacing:2px}
+.arm-wrestler-side>span{color:#9cb0c4;font-size:9px}
+.red-side>b{color:#ff6870}.blue-side>b{color:#65b2ff}
+.arm-vs-mark{position:relative;z-index:2;display:grid;place-items:center;width:42px;height:42px;border:1px solid rgba(255,255,255,.16);border-radius:50%;background:#0b1c2e;color:#d9e8f8;font-family:"Space Grotesk";font-weight:900;font-size:13px;box-shadow:0 0 25px #0007}
+.arm-camera-label{position:absolute;z-index:2;bottom:10px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#9db5ce;font-size:7px;font-weight:900;letter-spacing:1.5px}
+.arm-arena-stage.eye-closeup{background:radial-gradient(ellipse at 50% 50%,#243d5a,#07111f 78%)}
+.arm-arena-stage.eye-closeup .arm-wrestler{transform:scale(1.16)}
+.arm-arena-stage.eye-closeup.red .red-side svg{filter:drop-shadow(0 0 14px #ff535b88)}
+.arm-arena-stage.eye-closeup.blue .blue-side svg{filter:drop-shadow(0 0 14px #4b9eff88)}
+.arm-arena-stage.full-camera{background:radial-gradient(ellipse at 50% 80%,#244a6b,#07111f 72%)}
+.arm-arena-stage.full-camera .arm-wrestler{transform:scale(.94)}
+.arm-round-clock{display:grid;grid-template-columns:auto minmax(60px,1fr) auto;align-items:center;gap:12px}
+.arm-round-clock>div:first-child{display:flex;flex-direction:column;gap:3px}
+.arm-round-clock strong{font-family:"Space Grotesk";font-size:22px;color:#e7f3ff}
+.arm-round-clock strong.urgent{color:#ffbf5f}
+.arm-clock-track{height:8px;overflow:hidden;border-radius:99px;background:#20354c}
+.arm-clock-track span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#4d9dff,#4ce0c1);transition:width .25s}
+.arm-round-clock>b{color:#4ce0c1;font-size:8px;letter-spacing:1px;white-space:nowrap}
+.arm-side-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.arm-side-card{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:15px;border:1px solid rgba(255,255,255,.12);border-radius:13px;text-align:left;cursor:pointer;transition:transform .18s,border-color .18s}
+.arm-side-card:hover:not(:disabled){transform:translateY(-2px)}
+.arm-side-card.red{background:linear-gradient(130deg,#3b202c,#1e1e30);color:#ff8c92}
+.arm-side-card.blue{background:linear-gradient(130deg,#17334f,#15283d);color:#82bfff}
+.arm-side-card>span{font-size:8px;font-weight:900;letter-spacing:1.4px}
+.arm-side-card>strong{font-family:"Space Grotesk";font-size:27px}
+.arm-side-card>small{font-size:8px;font-weight:900;letter-spacing:1px}
+.arm-side-card.chosen{border-color:#fff;box-shadow:0 0 0 2px #ffffff20}
+.arm-side-card:disabled{cursor:not-allowed;opacity:.78}
+.arm-entry-row{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:12px 14px;border:1px solid rgba(132,180,230,.13);border-radius:11px;background:#0d1d30}
+.arm-entry-row>div:first-child{display:grid;gap:7px}
+.arm-presets{display:flex;gap:6px}
+.arm-presets button{min-width:48px;padding:7px 10px;border:1px solid #2d4762;border-radius:7px;background:#152a41;color:#bed3e9;font-size:10px;font-weight:900}
+.arm-presets button.selected{border-color:#4d9dff;background:#1d4770;color:#fff}
+.arm-presets button:disabled{opacity:.7}
+.arm-entry-note{color:#8da5be;font-size:9px;text-align:right}
+.arm-arena-message{margin:0;color:#c8d9eb;font-size:11px;text-align:center;line-height:1.6}
+.arm-previous-result{display:flex;justify-content:space-between;gap:12px;padding:11px 13px;border-radius:9px;background:#0c1b2d;color:#91a9c2;font-size:9px}
+.arm-previous-result span{font-weight:900;letter-spacing:1px}
+.arm-previous-result b{color:#d5e6f8;text-align:right}
+.arm-practice-note{color:#718aa4;font-size:8px;line-height:1.7}
+@media(max-width:560px){.arm-arena-head{align-items:flex-start}.arm-arena-head h2{font-size:20px}.arm-arena-stage{min-height:205px;grid-template-columns:1fr 34px 1fr}.arm-wrestler{height:140px}.arm-round-clock{grid-template-columns:auto 1fr;gap:8px}.arm-round-clock>b{grid-column:1/-1;text-align:right}.arm-side-cards{gap:8px}.arm-side-card{padding:12px}.arm-entry-row{align-items:flex-start;flex-direction:column}.arm-entry-note{text-align:left}}
