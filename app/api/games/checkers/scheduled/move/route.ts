@@ -41,9 +41,9 @@ export async function POST(request: Request) {
     const interim = applyMove(board, move, false);
     if (legalMoves(interim, side, to, true, captured).length > 0) {
       const { data, error } = await db.from("checkers_scheduled_games").update({
-        board: interim, turn_capture_piece: to, turn_captured: captured,
+        board: interim, turn_capture_piece: to, turn_captured: captured, turn_number: game.turn_number + 1,
         turn_expires_at: new Date(Date.now() + 10_000).toISOString(), updated_at: new Date().toISOString()
-      }).eq("id", id).eq("turn_number", game.turn_number).select("*").maybeSingle();
+      }).eq("id", id).eq("turn_number", game.turn_number).eq("current_turn", side).select("*").maybeSingle();
       if (error || !data) return NextResponse.json({ error: "The board changed. Refresh and try again." }, { status: 409 });
       return NextResponse.json({ game: data });
     }
