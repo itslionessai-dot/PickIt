@@ -202,6 +202,7 @@ export async function POST(request: Request) {
     }
 
     if (payment.reference !== localReference || payment.currency !== "USD" ||
+        String(payment.method ?? "").toLowerCase() !== "ecocash" ||
         Number(payment.amount) !== Math.round(amount * 100) || !payment.id) {
       console.error("Lango create-payment response did not match the PickIt request.", { transactionId: transaction.id });
       return NextResponse.json({
