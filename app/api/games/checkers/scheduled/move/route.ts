@@ -22,14 +22,11 @@ export async function POST(request: Request) {
   if (!game.opponent_id) return NextResponse.json({ error: "Waiting for an opponent to join." }, { status: 409 });
   const now = new Date();
   if (new Date(game.scheduled_at).getTime() > now.getTime()) return NextResponse.json({ error: "This game has not reached its scheduled start time." }, { status: 409 });
-  if (game.status === "completed" || game.status === "cancelled") return NextResponse.json({ error: "This game has ended." }, { status: 409 });
+  if (game.status !== "active") return NextResponse.json({ error: "Both players must ready up before the match begins." }, { status: 409 });
   if (game.turn_expires_at && new Date(game.turn_expires_at).getTime() <= now.getTime()) {
     const timeoutWinner = game.current_turn === "red" ? game.opponent_id : game.creator_id;
     const { data: timedOut } = await db.from("checkers_scheduled_games").update({ status: "completed", winner_id: timeoutWinner, completed_at: now.toISOString(), updated_at: now.toISOString() }).eq("id", id).eq("turn_number", game.turn_number).select("*").maybeSingle();
     return NextResponse.json({ error: "The 10-second turn timer expired.", game: timedOut ?? game }, { status: 409 });
-  }
-  if (game.status === "scheduled") {
-    await db.from("checkers_scheduled_games").update({ status: "active", started_at: now.toISOString(), turn_expires_at: new Date(now.getTime() + 10_000).toISOString() }).eq("id", id).eq("status", "scheduled");
   }
   if (game.current_turn !== side) return NextResponse.json({ error: "It is your opponent's turn." }, { status: 409 });
   const board = game.board as Board;
