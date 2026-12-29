@@ -11,12 +11,15 @@ export async function GET() {
     "NEXT_PUBLIC_SUPABASE_URL"
   ];
   const missing = required.filter(key => !process.env[key]?.trim());
-  const enabled = missing.length === 0 && process.env.LANGO_ENABLED === "true";
+  const secretKey = process.env.LANGO_SK?.trim() ?? "";
+  const credentialMode = secretKey.startsWith("sk_live_") ? "live" : secretKey.startsWith("sk_test_") ? "test" : secretKey ? "invalid" : "missing";
+  const enabled = missing.length === 0 && credentialMode !== "invalid" && credentialMode !== "missing" && process.env.LANGO_ENABLED === "true";
   return NextResponse.json({
     enabled,
     configured: missing.length === 0,
     missing,
     featureSwitch: process.env.LANGO_ENABLED === "true",
+    credentialMode,
     provider: "lango",
     currency: "USD"
   }, { headers: { "Cache-Control": "no-store" } });
