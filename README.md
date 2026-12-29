@@ -1,14 +1,14 @@
 # PickIt — Clan Tech
 
-PickIt is a challenge platform being developed by Clan Tech.
+PickIt is a Zimbabwe-focused player challenge platform being rebuilt by Clan Tech.
 
 ## Repository layout
 
-The Next.js App Router application is located directly at the repository root:
+The Next.js App Router application is located at the repository root:
 - `app/` — pages, global styles and API routes
 - `public/` — static assets
-- `package.json` — application scripts and dependencies
-- `.env.example` — environment variable names only
+- `supabase/` — database migrations and Supabase configuration
+- `.env.example` — required environment variable names
 
 ## Local development
 
@@ -21,18 +21,21 @@ npm run dev
 
 Open http://localhost:3000.
 
-## Vercel
+## Deployment
 
-Import this repository with the project Root Directory set to `./` (repository root). Build command: `npm run build`.
+The fresh Vercel project is `pickit-rebuild`. Root directory: repository root. Build command: `npm run build`.
 
-## Environment variables
+## Payments
 
-Copy the names from `.env.example` into Vercel Environment Variables. Never commit service-role keys, provider secrets or bootstrap secrets.
+Payonify is the intended deposit provider. The integration must use server-side API credentials, verified signed webhooks, provider-status reconciliation, and idempotent wallet crediting. Never credit a wallet from a browser redirect alone.
 
-## Current stage and safety
+Manual withdrawals remain in place. Payonify's automated Payouts API requires separate B2C approval. Real-money game wagering remains disabled while deposits are being tested.
 
-- This commit establishes the website foundation; it is not the completed platform.
-- Manual withdrawal requests and finance completion controls are being added. Linkwa deposits remain disabled until the verified provider checkout/callback flow is implemented.
-- Real-money features must remain disabled until required legal, regulatory and payment-provider approvals are confirmed.
-- Do not apply database migrations blindly to the existing Supabase project. Review and reconcile them first.
-- A national ID text field is not proof of age or identity.
+See `docs/PAYONIFY_INTEGRATION.md` for the implementation contract.
+
+## Security and data
+
+- Keep Supabase service-role and Payonify secret credentials out of client code and Git.
+- Keep the existing Supabase project and reconcile migrations before applying changes.
+- Do not enable game wagering or automated payouts as part of deposit testing.
+- Test with Payonify test credentials before switching to live credentials.
