@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   const id = String(body.gameId ?? "");
   const from = body.from as [number, number];
   const to = body.to as [number, number];
-  if (!/^[0-9a-f-]{36}$/i.test(id) || !Array.isArray(from) || !Array.isArray(to) || from.length !== 2 || to.length !== 2 || [...from, ...to].some(n => !Number.isInteger(n) || n < 0 || n > 9)) {
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !Array.isArray(from) || !Array.isArray(to) || from.length !== 2 || to.length !== 2 || [...from, ...to].some(n => !Number.isInteger(n) || n < 0 || n > 11)) {
     return NextResponse.json({ error: "Invalid move." }, { status: 400 });
   }
   const db = createAdminClient();
