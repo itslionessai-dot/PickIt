@@ -50,7 +50,7 @@ In `/admin` → Banners:
 - New challenges are submitted for review. An administrator can approve or cancel them.
 - A challenge can have only one opponent request in the pending/accepted state.
 - Support tickets and admin actions are recorded for review.
-- The wallet/payment admin area is read-only. Payonify checkout, deposits, withdrawals and real-money settlement are not activated by this release. Keep `PAYONIFY_ENABLED=false` and `REAL_MONEY_FEATURES_ENABLED=false` until applicable gaming authorization and Payonify merchant/payout approvals are verified.
+- Deposits are being moved to Linkwa and remain disabled until the exact checkout API and signed/verified payment callback are implemented and tested. Withdrawals use manual processing: funds are reserved when requested, approved finance staff pay the destination outside PickIt, then mark the request completed. Rejecting a request returns the reserved funds to the player's balance.
 
 ## Support
 
@@ -58,3 +58,18 @@ Email: betitforever@gmail.com
 Phone: 0711325702
 
 The Terms and Privacy pages are operational drafts and require Zimbabwe-specific legal review before commercial real-money launch.
+
+
+## Linkwa deposits and manual withdrawals
+
+Linkwa is the selected deposit provider. Configure these server-only production variables in Vercel:
+
+- `LINKWA_BASE_URL=https://linkwa.co.zw/api/v1/third-party`
+- `LINKWA_API_KEY`
+- `LINKWA_WEBHOOK_SECRET`
+- `LINKWA_ENABLED=false` until the checkout and payment verification callback are implemented and tested.
+- `REAL_MONEY_FEATURES_ENABLED=false` until end-to-end payment and wallet tests pass.
+
+Manual withdrawals are implemented separately from the deposit provider. The player supplies a receiving method and destination, PickIt reserves the requested balance, and only Founder, Super Admin or Finance staff can mark a request paid or reject it. A rejection releases the reserved funds. Mark a request paid only after the transfer has actually been sent.
+
+Linkwa checkout creation and signed webhook verification are implemented. The webhook independently checks payment status with Linkwa before crediting. Keep the feature flags off until merchant credentials and an end-to-end test payment are confirmed.

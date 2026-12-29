@@ -29,7 +29,7 @@ export async function GET() {
     db.from("challenges").select("id,code,title,stake,status,creator_id,created_at").neq("status", "pending_review").order("created_at", { ascending: false }).limit(100),
     db.from("challenges").select("id", { count: "exact", head: true }).eq("status", "open"),
     role === "founder" || role === "super_admin" || role === "finance"
-      ? db.from("wallet_transactions").select("id,kind,amount,status,provider,created_at").order("created_at", { ascending: false }).limit(100)
+      ? db.from("wallet_transactions").select("id,user_id,kind,amount,status,provider,provider_reference,metadata,created_at").order("created_at", { ascending: false }).limit(100)
       : Promise.resolve({ data: [], error: null }),
     db.from("site_banners").select("*").eq("kind", "text").order("created_at", { ascending: false }).limit(4),
     db.from("support_tickets").select("id,category,subject,status,created_at").order("created_at", { ascending: false }).limit(100),
@@ -174,6 +174,40 @@ export async function POST(request: Request) {
       }
       await db.from("admin_audit_log").insert({ actor_id: user.id, action, target_type: "admin_users", target_id: targetId, details: { role: body.role ?? null } });
       return NextResponse.json({ ok: true });
+    }
+
+    if (action === "manual_withdrawal_complete" || action === "manual_withdrawal_reject") {
+      if (!["founder", "super_admin", "finance"].includes(role)) {
+        return NextResponse.json({ error: "Only approved finance staff can process withdrawals." }, { status: 403 });
+      }
+      const transactionId = String(body.id ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(transactionId)) return NextResponse.json({ error: "Invalid withdrawal reference." }, { status: 400 });
+      const { data: tx, error: txError } = await db.from("wallet_transactions")
+        .select("id,user_id,amount,status,provider,kind,reference,metadata")
+        .eq("id", transactionId).eq("provider", "manual").eq("kind", "withdrawal").maybeSingle();
+      if (txError || !tx) return NextResponse.json({ error: "Manual withdrawal not found." }, { status: 404 });
+      if (tx.status !== "pending") return NextResponse.json({ error: "This withdrawal has already been processed. Refresh the list." }, { status: 409 });
+
+      if (action === "manual_withdrawal_complete") {
+        const paidReference = String(body.payout_reference ?? "").trim().slice(0, 120);
+        const paidNote = String(body.note ?? "").trim().slice(0, 240);
+        const { data: updated, error } = await db.from("wallet_transactions").update({
+          status: "succeeded",
+          metadata: { ...(tx.metadata ?? {}), payout_state: "manually_paid", paid_by: user.id, paid_at: new Date().toISOString(), payout_reference: paidReference || null, payout_note: paidNote || null }
+        }).eq("id", transactionId).eq("status", "pending").select("id").maybeSingle();
+        if (error) throw error;
+        if (!updated) return NextResponse.json({ error: "Another authorised staff member has already processed this withdrawal." }, { status: 409 });
+        await db.from("admin_audit_log").insert({ actor_id: user.id, action: "manual_withdrawal_completed", target_type: "wallet_transactions", target_id: transactionId, details: { amount: tx.amount, reference: tx.reference, payout_reference: paidReference || null } });
+        return NextResponse.json({ ok: true, status: "succeeded", message: "Withdrawal marked as paid and completed." });
+      }
+
+      const { data: released, error } = await db.rpc("pickit_manual_release_withdrawal", {
+        p_transaction_id: transactionId,
+        p_reason: String(body.reason ?? "Withdrawal rejected by authorised staff.").slice(0, 240)
+      });
+      if (error) throw error;
+      await db.from("admin_audit_log").insert({ actor_id: user.id, action: "manual_withdrawal_rejected", target_type: "wallet_transactions", target_id: transactionId, details: { amount: tx.amount, reference: tx.reference, reason: String(body.reason ?? "").slice(0, 240) } });
+      return NextResponse.json({ ok: true, released, status: "failed", message: "Withdrawal rejected and reserved funds returned to the player's balance." });
     }
 
     if (action === "ticket_status") {

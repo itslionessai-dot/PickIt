@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import BannerStrip from "@/app/components/banner-strip";
+import ArmWrestlingGame from "./arm-wrestling";
 import { initialBoard, legalMoves, applyMove, countPieces, piecesWithAvailableCapture, type Board, type Side } from "@/lib/checkers-international";
 
 type Profile = { username: string; status: string; econet_number: string; demo_balance: number; wallet_balance: number; role?: string };
@@ -31,6 +32,14 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
   const [side, setSide] = useState("black");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [depositEnabled, setDepositEnabled] = useState(false);
+  const [depositAmount, setDepositAmount] = useState("1.00");
+  const [depositNotice, setDepositNotice] = useState("");
+  const [depositBusy, setDepositBusy] = useState(false);
+  const [withdrawMethod, setWithdrawMethod] = useState("EcoCash");
+  const [withdrawDestination, setWithdrawDestination] = useState(profile.econet_number || "");
+  const [withdrawAmount, setWithdrawAmount] = useState("1.00");
+  const [withdrawBusy, setWithdrawBusy] = useState(false);
   const [joinCode, setJoinCode] = useState("");
   const [supportSubject, setSupportSubject] = useState("");
   const [supportMessage, setSupportMessage] = useState("");
@@ -47,7 +56,10 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
     const data = await response.json();
     if (response.ok) setItems((data.challenges ?? []).filter((item: Challenge) => item.status !== "pending_review"));
   }
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    void load();
+    void fetch("/api/payments/linkwa/config", { cache: "no-store" }).then(response => response.json()).then(data => setDepositEnabled(Boolean(data.enabled))).catch(() => setDepositEnabled(false));
+  }, []);
 
   useEffect(() => {
     if (winner) return;
@@ -70,6 +82,44 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
       setTitle(""); setDescription(""); await load();
     } catch (error) { setNotice(error instanceof Error ? error.message : "Could not create challenge."); }
     finally { setBusy(false); }
+  }
+
+  async function startLinkwaDeposit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setDepositBusy(true);
+    setDepositNotice("");
+    try {
+      const response = await fetch("/api/payments/linkwa/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount: Number(depositAmount) })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.checkout_url) throw new Error(data.error ?? "Could not start Linkwa checkout.");
+      window.location.assign(data.checkout_url);
+    } catch (error) {
+      setDepositNotice(error instanceof Error ? error.message : "Could not start the deposit.");
+      setDepositBusy(false);
+    }
+  }
+
+  async function requestManualWithdrawal(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setWithdrawBusy(true);
+    setDepositNotice("");
+    try {
+      const response = await fetch("/api/payments/withdrawals", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount: Number(withdrawAmount), destination_method: withdrawMethod, destination_number: withdrawDestination })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Could not request a withdrawal.");
+      setDepositNotice(`Withdrawal request ${data.reference} submitted. $ ${Number(data.reserved_amount).toFixed(2)} is reserved. Our team will pay it manually.`);
+      setWithdrawAmount("1.00");
+      window.location.reload();
+    } catch (error) {
+      setDepositNotice(error instanceof Error ? error.message : "Could not request a withdrawal.");
+    } finally { setWithdrawBusy(false); }
   }
 
   async function joinChallenge(event: React.FormEvent) {
@@ -148,7 +198,7 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
         {tab === "overview" && <>
           <section className="player-welcome"><div><div className="eyebrow"><span className="pulse" /> YOUR PICKIT SPACE</div><h1>Welcome back,<br/><span>{profile.username}.</span></h1><p>Your place for competitive play. Choose a game, explore challenges and keep track of your activity.</p></div><div className="welcome-mark">P<span>.</span></div></section>
           <div className="overview-metrics"><article><small>ACCOUNT STATUS</small><strong className="metric-green">{profile.status.toUpperCase()}</strong><span>Player account</span></article><article><small>WALLET BALANCE</small><strong>$ {Number(profile.demo_balance || 0).toFixed(2)}</strong><span>Account funds</span></article><article><small>OPEN CHALLENGES</small><strong>{activeGames}</strong><span>Community listings</span></article></div>
-          <div className="game-launch-grid"><button className="game-launch betting-launch" onClick={() => setTab("betting")}><span className="launch-icon">◈</span><span className="launch-kicker">GAME 01</span><strong>PickIt Betting</strong><small>Explore the challenge board</small><b>Open betting ↗</b></button><button className="game-launch checkers-launch" onClick={() => setTab("checkers")}><span className="launch-icon">▦</span><span className="launch-kicker">GAME 02 · NEW</span><strong>PickIt Checkers</strong><small>Play a classic strategy game</small><b>Open checkers ↗</b></button></div>
+          <div className="game-launch-grid"><button className="game-launch betting-launch" onClick={() => setTab("betting")}><span className="launch-icon">◈</span><span className="launch-kicker">GAME 01</span><strong>PickIt Betting</strong><small>Explore the challenge board</small><b>Open betting ↗</b></button><button className="game-launch checkers-launch" onClick={() => setTab("checkers")}><span className="launch-icon">▦</span><span className="launch-kicker">GAME 02 · NEW</span><strong>PickIt Checkers</strong><small>Play a classic strategy game</small><b>Open checkers ↗</b></button><button className="game-launch arm-launch" onClick={() => setTab("games")}><span className="launch-icon">💪</span><span className="launch-kicker">GAME 03 · ARCADE</span><strong>Arm Wrestling</strong><small>Beat the timer and win rounds</small><b>Enter the arcade ↗</b></button></div>
           <section className="player-section"><div className="section-heading"><div><span className="panel-kicker">YOUR ACTIVITY</span><h2>Recent challenges</h2></div><button className="text-action" onClick={() => setTab("games")}>View all ↗</button></div>{items.slice(0, 4).length ? items.slice(0, 4).map(item => <article className="activity-row" key={item.id}><span className="activity-mark">◈</span><div><strong>{item.title}</strong><small>{item.code} · {new Date(item.created_at).toLocaleString()}</small></div><span className={"challenge-status " + item.status}>{item.status.replaceAll("_", " ")}</span></article>) : <p className="empty-copy">Your activity will appear here when you join or create a challenge.</p>}</section>
         </>}
 
@@ -156,11 +206,24 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
 
         {tab === "checkers" && <><div className="page-intro"><span className="panel-kicker">GAME 02 / STRATEGY ARENA</span><h1>PickIt <span>Checkers.</span></h1><p>International draughts on a 10×10 board: mandatory maximum captures, men capture forwards and backwards, flying kings, and multi-capture turns. This is local practice; online matchmaking remains off.</p></div><div className="checkers-layout"><section className="panel-card checkers-panel"><div className="checkers-toolbar"><div><span className="panel-kicker">INTERNATIONAL DRAUGHTS · 10×10</span><h2>{winner ? (winner === "red" ? "Red wins!" : "Black wins!") : (turn === "red" ? "Red" : "Black") + " to move" + (mustContinue ? " · continue capture" : "")}</h2><div className={"turn-clock " + (secondsLeft <= 10 ? "urgent" : "")}>⏱ {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")} remaining</div></div><button className="btn btn-outline btn-small" onClick={() => { setBoard(initialBoard()); setTurn("red"); setSelected(null); setMustContinue(false); setCapturedThisTurn([]); setWinner(null); setSecondsLeft(10); setNotice(""); }}>Reset board ↻</button></div><div className="checkers-board international-board" role="grid" aria-label="International draughts 10 by 10 board">{board.map((line, row) => line.map((piece, col) => <button key={row + "-" + col} aria-label={"Row " + (row + 1) + " column " + (col + 1)} className={"checker-square " + ((row + col) % 2 ? "dark" : "light") + (selected?.[0] === row && selected?.[1] === col ? " selected" : "")} onClick={() => playSquare(row, col)}>{piece && <span className={"checker-piece " + piece.side + (piece.king ? " king" : "")}>{piece.king ? "BOBO" : ""}</span>}</button>))}</div><div className="board-legend"><span><i className="legend-red"/> Red · {countPieces(board).red} pieces</span><span><i className="legend-black"/> Black · {countPieces(board).black} pieces</span></div></section><aside className="checkers-info"><section className="panel-card"><span className="panel-kicker">MATCH STATUS</span><h2>Practice match</h2><p>Each player has 10 seconds per turn in this local practice match. You may move elsewhere instead of capturing, but PickIt punishment removes the piece(s) that had a capture available. Online rooms and server-managed clocks are not enabled yet.</p><div className="practice-status"><span className="online-dot"/> {winner ? (winner === "red" ? "Red" : "Black") + " wins the practice match" : "Practice mode active"}</div></section><section className="panel-card"><span className="panel-kicker">HOW TO PLAY</span><ul className="checkers-rules"><li>10×10 board with 20 pieces per side; play only on dark squares.</li><li>Captures are compulsory; when several capture routes exist, you must take a route capturing the greatest number of pieces.</li><li>Men move one square forwards but capture diagonally forwards or backwards.</li><li>Kings, called <strong>Bobo</strong> in Zimbabwe, fly any distance diagonally and can land on any free square beyond a captured piece.</li><li>Continue with the same piece while another capture is available; a Bobo may turn onto another diagonal between captures.</li><li>A man becomes a Bobo only if its complete turn ends on the far row; passing through that row during a capture does not crown it.</li></ul></section></aside></div></>}
 
-        {tab === "games" && <><div className="page-intro"><span className="panel-kicker">YOUR RECORD</span><h1>My <span>games.</span></h1><p>Track challenge listings and activity connected to your account.</p></div><section className="panel-card"><h2>Challenge history</h2>{items.length ? items.map(item => <article className="activity-row" key={item.id}><span className="activity-mark">◈</span><div><strong>{item.title}</strong><small>{item.code} · {new Date(item.created_at).toLocaleString()}</small></div><span className={"challenge-status " + item.status}>{item.status.replaceAll("_", " ")}</span></article>) : <p className="empty-copy">No games or challenges yet.</p>}</section></>}
+        {tab === "games" && <><div className="page-intro"><span className="panel-kicker">PICKIT ARCADE</span><h1>Play <span>games.</span></h1><p>Take a break and challenge yourself in the PickIt arcade.</p></div><ArmWrestlingGame /><section className="panel-card"><h2>Challenge history</h2>{items.length ? items.map(item => <article className="activity-row" key={item.id}><span className="activity-mark">◈</span><div><strong>{item.title}</strong><small>{item.code} · {new Date(item.created_at).toLocaleString()}</small></div><span className={"challenge-status " + item.status}>{item.status.replaceAll("_", " ")}</span></article>) : <p className="empty-copy">No games or challenges yet.</p>}</section></>}
 
-        {tab === "wallet" && <><div className="page-intro"><span className="panel-kicker">ACCOUNT FINANCE</span><h1>Your <span>wallet.</span></h1><p>Payment services are currently disabled. When deposits and withdrawals are enabled, they will only be processed through the Econet account number registered on your profile. That account number is permanent and cannot be changed.</p></div><div className="wallet-disabled"><div className="wallet-symbol">◇</div><span className="panel-kicker">PAYMENTS DISABLED</span><h2>Wallet services are offline</h2><p>Deposits, withdrawals, cash balances and prize settlement cannot be used right now. Your displayed demo balance is for practice only and has no cash value.</p><div className="payment-flags"><span>Deposits <b>false</b></span><span>Withdrawals <b>false</b></span><span>Payonify <b>false</b></span></div></div></>}
-
-        {tab === "support" && <><div className="page-intro"><span className="panel-kicker">WE ARE HERE TO HELP</span><h1>Player <span>support.</span></h1><p>Send a support request for account access, profile details or platform questions.</p></div><section className="panel-card support-panel"><h2>Contact PickIt support</h2><form className="stack-form" onSubmit={sendSupport}><label>Subject<input value={supportSubject} onChange={e => setSupportSubject(e.target.value)} minLength={3} maxLength={120} required/></label><label>Message<textarea value={supportMessage} onChange={e => setSupportMessage(e.target.value)} minLength={10} maxLength={3000} required/></label><button className="btn btn-primary" disabled={busy}>Send support request ↗</button></form></section></>}
+        {tab === "wallet" && <><div className="page-intro"><span className="panel-kicker">PICKIT WALLET / USD</span><h1>Your money,<br/><span>your control.</span></h1><p>Manage your PickIt balance and request withdrawals.</p></div>
+          <div className="wallet-hero"><div><span className="wallet-overline">AVAILABLE PICKIT BALANCE</span><strong>$ {Number(profile.wallet_balance || 0).toFixed(2)}</strong><small>USD · PickIt wallet</small></div><div className="wallet-hero-mark">P<span>.</span></div></div>
+          <div className="wallet-grid">
+            <section className="panel-card wallet-actions-card"><span className="panel-kicker">DEPOSIT FUNDS · LINKWA</span><h2>Deposit to PickIt</h2><p className="wallet-description">Pay through Linkwa. Select EcoCash at checkout if it is available for your payment.</p>{depositEnabled ? <form className="stack-form" onSubmit={startLinkwaDeposit}><label>Amount (USD)<input type="number" min="1" max="500" step="0.01" required value={depositAmount} onChange={e=>setDepositAmount(e.target.value)}/></label><button className="btn btn-primary" disabled={depositBusy || profile.status !== "active"}>{depositBusy ? "Opening Linkwa…" : "Continue to Linkwa ↗"}</button></form> : <div className="wallet-paused-note"><strong>Linkwa deposits are not enabled yet.</strong><p>Deposits will open after the Linkwa merchant configuration and verified payment callback have been tested.</p></div>}</section>
+            <section className="panel-card wallet-connect-card"><span className="panel-kicker">MANUAL WITHDRAWAL REQUEST</span><h2>Request a withdrawal</h2><p className="wallet-description">Choose where you want to receive your money. PickIt staff will process the payment manually and update the request after sending it.</p>
+              <form className="stack-form" onSubmit={requestManualWithdrawal}>
+                <label>Amount (USD)<input type="number" min="1" max="500" step="0.01" required value={withdrawAmount} onChange={e=>setWithdrawAmount(e.target.value)}/></label>
+                <label>Payment method<select value={withdrawMethod} onChange={e=>setWithdrawMethod(e.target.value)}><option>EcoCash</option><option>OneMoney</option><option>InnBucks</option><option>SmileCash</option><option>Bank transfer</option><option>Other</option></select></label>
+                <label>Destination number / account details<input required minLength={5} maxLength={80} value={withdrawDestination} onChange={e=>setWithdrawDestination(e.target.value)} placeholder="Enter your receiving number or account"/></label>
+                <button className="btn btn-primary" disabled={withdrawBusy || profile.status !== "active"}>{withdrawBusy ? "Submitting…" : "Submit withdrawal request ↗"}</button>
+              </form>
+            </section>
+          </div>
+          {depositNotice && <div className="form-notice" role="status">{depositNotice}</div>}
+          <div className="payment-flags"><span>Deposits <b>Linkwa · EcoCash if enabled</b></span><span>Withdrawals <b>Manual processing</b></span><span>Currency <b>USD</b></span></div>
+        </>}{tab === "support" && <><div className="page-intro"><span className="panel-kicker">WE ARE HERE TO HELP</span><h1>Player <span>support.</span></h1><p>Send a support request for account access, profile details or platform questions.</p></div><section className="panel-card support-panel"><h2>Contact PickIt support</h2><form className="stack-form" onSubmit={sendSupport}><label>Subject<input value={supportSubject} onChange={e => setSupportSubject(e.target.value)} minLength={3} maxLength={120} required/></label><label>Message<textarea value={supportMessage} onChange={e => setSupportMessage(e.target.value)} minLength={10} maxLength={3000} required/></label><button className="btn btn-primary" disabled={busy}>Send support request ↗</button></form></section></>}
 
         {tab === "profile" && <><div className="page-intro"><span className="panel-kicker">YOUR DETAILS</span><h1>Player <span>profile.</span></h1><p>Review the account details associated with your PickIt profile.</p></div><section className="panel-card profile-details"><div><small>USERNAME</small><strong>{profile.username}</strong></div><div><small>ECONET NUMBER</small><strong>{profile.econet_number}</strong></div><div><small>ACCOUNT STATUS</small><strong>{profile.status}</strong></div><div><small>ACCOUNT TYPE</small><strong>{profile.role === "admin" ? "Administrator" : "Player"}</strong></div></section></>}
 
