@@ -9,7 +9,7 @@ export async function GET() {
   const { data: { user } } = await auth.auth.getUser();
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   const db = createAdminClient();
-  const { data: match, error } = await db.from("checkers_matches")
+  const { data: found, error } = await db.from("checkers_matches")
     .select("*")
     .or("red_player_id.eq." + user.id + ",black_player_id.eq." + user.id)
     .in("status", ["waiting", "active"])
@@ -17,7 +17,16 @@ export async function GET() {
     .limit(1)
     .maybeSingle();
   if (error) return NextResponse.json({ error: "Could not load your checkers match." }, { status: 500 });
-  if (!match) return NextResponse.json({ match: null });
+  if (!found) return NextResponse.json({ match: null });
+  let match = found;
+  if (match.status === "active" && match.turn_expires_at && new Date(match.turn_expires_at).getTime() <= Date.now()) {
+    const winnerId = match.current_turn === "red" ? match.black_player_id : match.red_player_id;
+    const { data: expired } = await db.from("checkers_matches").update({
+      status: "completed", winner_id: winnerId, completed_at: new Date().toISOString(),
+      turn_expires_at: null, updated_at: new Date().toISOString()
+    }).eq("id", match.id).eq("updated_at", match.updated_at).select("*").maybeSingle();
+    if (expired) match = expired;
+  }
   const ids = [match.red_player_id, match.black_player_id].filter(Boolean);
   const { data: players } = await db.from("profiles").select("id,username").in("id", ids);
   return NextResponse.json({
