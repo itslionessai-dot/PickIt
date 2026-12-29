@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   return NextResponse.json(
-    { enabled: langoIsEnabled(), provider: "lango", method: "ecocash", currency: "USD" },
+    { enabled: langoIsEnabled(), walletOperationsEnabled: langoIsEnabled(), provider: "lango", method: "ecocash", currency: "USD" },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
