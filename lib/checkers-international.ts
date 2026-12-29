@@ -2,14 +2,14 @@ export type Side = "red" | "black";
 export type Piece = { side: Side; king: boolean };
 export type Board = (Piece | null)[][];
 export type Move = { from: [number, number]; to: [number, number]; captured: [number, number][] };
-const SIZE = 10;
+const SIZE = 12;
 const directions: [number, number][] = [[-1,-1],[-1,1],[1,-1],[1,1]];
 const inside = (r:number,c:number) => r>=0 && r<SIZE && c>=0 && c<SIZE;
 const clone = (b:Board):Board => b.map(row=>row.map(p=>p?{...p}:null));
 export function initialBoard(): Board {
   const b:Board=Array.from({length:SIZE},()=>Array(SIZE).fill(null));
-  for(let r=0;r<4;r++) for(let c=0;c<SIZE;c++) if((r+c)%2===1)b[r][c]={side:"black",king:false};
-  for(let r=6;r<10;r++) for(let c=0;c<SIZE;c++) if((r+c)%2===1)b[r][c]={side:"red",king:false};
+  for(let r=0;r<5;r++) for(let c=0;c<SIZE;c++) if((r+c)%2===1)b[r][c]={side:"black",king:false};
+  for(let r=7;r<12;r++) for(let c=0;c<SIZE;c++) if((r+c)%2===1)b[r][c]={side:"red",king:false};
   return b;
 }
 function capturePaths(board:Board,r:number,c:number,piece:Piece,used=new Set<string>()):Move[][] {
@@ -73,7 +73,7 @@ export function applyMove(board:Board,move:Move,completeTurn=true):Board {
   const next=clone(board),[fr,fc]=move.from,[tr,tc]=move.to,piece=next[fr][fc];
   if(!piece)return next;
   next[fr][fc]=null;for(const [r,c] of move.captured)next[r][c]=null;
-  const crowned=completeTurn&&((piece.side==="red"&&tr===0)||(piece.side==="black"&&tr===9));
+  const crowned=completeTurn&&((piece.side==="red"&&tr===0)||(piece.side==="black"&&tr===11));
   next[tr][tc]={...piece,king:piece.king||crowned};return next;
 }
 export function countPieces(board:Board){return {red:board.flat().filter(p=>p?.side==="red").length,black:board.flat().filter(p=>p?.side==="black").length};}
