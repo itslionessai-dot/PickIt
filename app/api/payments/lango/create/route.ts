@@ -54,8 +54,8 @@ export async function POST(request: Request) {
   const db = createAdminClient();
   const { data: profile, error: profileError } = await db.from("profiles")
     .select("status").eq("id", user.id).maybeSingle();
-  if (profileError || profile?.status !== "active") {
-    return NextResponse.json({ error: "Your PickIt account must be active before depositing." }, { status: 403 });
+  if (profileError || !["active", "pending"].includes(profile?.status ?? "")) {
+    return NextResponse.json({ error: "Your PickIt account is not eligible to deposit." }, { status: 403 });
   }
 
   const reference = "PIT-LG-" + randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase();
