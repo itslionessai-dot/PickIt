@@ -38,9 +38,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ received: true, ignored: true });
   }
 
-  const payload = (event.payload.payment && typeof event.payload.payment === "object")
-    ? event.payload.payment
-    : event.payload;
+  const nestedPayment = event.payload.payment ?? event.payload.data;
+  const payload = nestedPayment && typeof nestedPayment === "object" ? nestedPayment : event.payload;
   const paymentId = String(payload.id ?? payload.payment_id ?? "").trim();
   if (!paymentId) return NextResponse.json({ error: "Webhook does not include a payment id." }, { status: 400 });
 
@@ -63,6 +62,15 @@ export async function POST(request: Request) {
     }
 
     if (!isFinalLangoPayment(payment.status)) {
+      // A success/failure event can arrive slightly before the read API exposes
+      // its terminal state. Ask Lango to retry rather than acknowledging and
+      // potentially losing the only event that should settle the wallet.
+      if (event.type !== "payment.unresolved") {
+        return NextResponse.json(
+          { error: "Lango has not exposed the final payment status yet. Please retry this webhook." },
+          { status: 503 }
+        );
+      }
       return NextResponse.json({ received: true, pending: true, lango_status: payment.status });
     }
 
