@@ -32,7 +32,7 @@ Copy the names from `.env.example` into Vercel Environment Variables. Never comm
 ## Current stage and safety
 
 - This commit establishes the website foundation; it is not the completed platform.
-- Manual withdrawal requests and finance completion controls are being added. Lango deposits remain disabled until the verified provider checkout/callback flow is implemented.
+- Manual withdrawal requests and finance completion controls are being added. Linkwa deposits remain disabled until the verified provider checkout/callback flow is implemented.
 - Real-money features must remain disabled until required legal, regulatory and payment-provider approvals are confirmed.
 - Do not apply database migrations blindly to the existing Supabase project. Review and reconcile them first.
 - A national ID text field is not proof of age or identity.
