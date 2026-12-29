@@ -4,3 +4,5 @@
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
+
+# Trigger a fresh production build after updating server environment variables.
