@@ -50,7 +50,7 @@ In `/admin` → Banners:
 - New challenges are submitted for review. An administrator can approve or cancel them.
 - A challenge can have only one opponent request in the pending/accepted state.
 - Support tickets and admin actions are recorded for review.
-- Deposits are being moved to Lango and remain disabled until the exact checkout API and signed/verified payment callback are implemented and tested. Withdrawals use manual processing: funds are reserved when requested, approved finance staff pay the destination outside PickIt, then mark the request completed. Rejecting a request returns the reserved funds to the player's balance.
+- Deposits are being moved to Linkwa and remain disabled until the exact checkout API and signed/verified payment callback are implemented and tested. Withdrawals use manual processing: funds are reserved when requested, approved finance staff pay the destination outside PickIt, then mark the request completed. Rejecting a request returns the reserved funds to the player's balance.
 
 ## Support
 
@@ -60,16 +60,16 @@ Phone: 0711325702
 The Terms and Privacy pages are operational drafts and require Zimbabwe-specific legal review before commercial real-money launch.
 
 
-## Lango deposits and manual withdrawals
+## Linkwa deposits and manual withdrawals
 
-Lango is the selected deposit provider. Configure these server-only production variables in Vercel:
+Linkwa is the selected deposit provider. Configure these server-only production variables in Vercel:
 
-- `LANGO_BASE_URL=https://api.lango.co.zw/v1`
-- `LANGO_API_KEY`
-- `LANGO_WEBHOOK_SECRET`
-- `LANGO_ENABLED=false` until the checkout and payment verification callback are implemented and tested.
+- `LINKWA_BASE_URL=https://linkwa.co.zw/api/v1/third-party`
+- `LINKWA_API_KEY`
+- `LINKWA_WEBHOOK_SECRET`
+- `LINKWA_ENABLED=false` until the checkout and payment verification callback are implemented and tested.
 - `REAL_MONEY_FEATURES_ENABLED=false` until end-to-end payment and wallet tests pass.
 
 Manual withdrawals are implemented separately from the deposit provider. The player supplies a receiving method and destination, PickIt reserves the requested balance, and only Founder, Super Admin or Finance staff can mark a request paid or reject it. A rejection releases the reserved funds. Mark a request paid only after the transfer has actually been sent.
 
-The exact Lango create-payment and callback contract must be used for the deposit adapter; do not enable deposits or credit wallets based only on the browser return page.
+Linkwa checkout creation and signed webhook verification are implemented. The webhook independently checks payment status with Linkwa before crediting. Keep the feature flags off until merchant credentials and an end-to-end test payment are confirmed.
