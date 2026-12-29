@@ -140,3 +140,22 @@
 .arm-launch{background:radial-gradient(circle at 90% 12%,#d2a24a30,transparent 32%),linear-gradient(140deg,#252016,#171a13)}
 @media(max-width:900px){.wallet-grid{grid-template-columns:1fr}.wallet-hero{min-height:150px}}
 @media(max-width:560px){.wallet-hero{padding:22px 18px;min-height:140px}.wallet-hero-mark{font-size:56px}.wallet-card-heading{align-items:flex-start;flex-direction:column}.wallet-link-form .form-two{grid-template-columns:1fr}.wallet-action-row{gap:8px}.wallet-coming{padding:6px}}
+
+
+/* Lango deposit processing and return status */
+.payment-spinner{display:inline-block;width:15px;height:15px;flex:0 0 15px;border:2px solid rgba(10,17,8,.25);border-top-color:#0a1108;border-radius:50%;animation:paymentSpin .7s linear infinite;vertical-align:-3px}
+.payment-spinner.large{width:35px;height:35px;flex-basis:35px;border-width:3px;border-color:rgba(198,255,77,.2);border-top-color:var(--green)}
+@keyframes paymentSpin{to{transform:rotate(360deg)}}
+.payment-return-card{text-align:center}
+.payment-return-card>p{max-width:520px;margin:0 auto;color:#aab8ae;font-size:13px;line-height:1.8}
+.payment-status-orb{display:grid;place-items:center;width:76px;height:76px;margin:22px auto;border:1px solid rgba(198,255,77,.22);border-radius:50%;background:rgba(198,255,77,.08);color:var(--green);font-size:30px;font-weight:900}
+.payment-status-orb.succeeded{border-color:#4eaa6d;background:#173d29;color:#a6efb8}
+.payment-status-orb.failed{border-color:#a64c4c;background:#3b1919;color:#ff9a91}
+.payment-reference{display:flex;flex-direction:column;gap:6px;margin:24px auto 12px;padding:13px;border:1px solid var(--line);border-radius:10px;background:#ffffff05}
+.payment-reference small{color:#809087;font-size:8px;font-weight:900;letter-spacing:.14em}
+.payment-reference strong{font-size:12px;letter-spacing:.06em}
+.payment-live-note{display:flex;justify-content:center;align-items:center;gap:8px;margin:18px 0;color:#a6b7aa;font-size:10px}
+.payment-pulse{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(198,255,77,.45);animation:paymentPulse 1.4s infinite}
+@keyframes paymentPulse{70%{box-shadow:0 0 0 8px rgba(198,255,77,0)}100%{box-shadow:0 0 0 0 rgba(198,255,77,0)}}
+.payment-return-actions{display:flex;justify-content:center;gap:10px;margin-top:24px}
+@media(max-width:560px){.payment-return-actions{flex-direction:column}.payment-return-actions .btn{width:100%}}
