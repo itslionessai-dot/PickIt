@@ -12,7 +12,7 @@ type State = { round: Round; bets: Bet[]; balance: number; myBet: Bet | null; re
 
 const suitMark: Record<string, string> = { hearts: "♥", diamonds: "♦", clubs: "♣", spades: "♠" };
 
-export default function LuckyCards({ userId }: { userId: string }) {
+export default function LuckyCards() {
   const [state, setState] = useState<State | null>(null);
   const [side, setSide] = useState<"red" | "black">("red");
   const [stake, setStake] = useState("1");
