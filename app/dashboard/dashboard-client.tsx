@@ -62,17 +62,6 @@ export default function DashboardClient({ profile }: { profile: Profile }) {
     }).catch(() => { setDepositEnabled(false); setDepositConfigIssue("Could not load the Lango configuration. Refresh and try again."); });
   }, []);
 
-  useEffect(() => {
-    if (winner) return;
-    const clock = window.setInterval(() => {
-      setSecondsLeft(current => {
-        if (current <= 1) { setWinner(turn === "red" ? "black" : "red"); return 0; }
-        return current - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(clock);
-  }, [turn, winner]);
-
   async function createChallenge(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setNotice("");
     try {
