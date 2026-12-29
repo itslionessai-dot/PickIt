@@ -23,16 +23,16 @@ export async function POST(request: Request) {
   }
 
   const baseUrl = process.env.LANGO_BASE_URL?.replace(/\/+$/, "");
-  const secretKey = process.env.LANGO_SK;
-  const missing = [
-    !baseUrl && "LANGO_BASE_URL",
-    !secretKey?.trim() && "LANGO_SK",
-    !process.env.LANGO_WEBHOOK_SECRET?.trim() && "LANGO_WEBHOOK_SECRET",
-    !process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() && "SUPABASE_SERVICE_ROLE_KEY",
-    !process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() && "NEXT_PUBLIC_SUPABASE_URL"
-  ].filter(Boolean);
+  const secretKey = process.env.LANGO_SK?.trim() ?? "";
+  const missing: string[] = [];
+  if (!baseUrl) missing.push("LANGO_BASE_URL");
+  if (!secretKey) missing.push("LANGO_SK");
+  else if (!/^sk_(live|test)_/.test(secretKey)) missing.push("LANGO_SK (use a Lango sk_live_ or sk_test_ secret key, not pk_live_)");
+  if (!process.env.LANGO_WEBHOOK_SECRET?.trim()) missing.push("LANGO_WEBHOOK_SECRET");
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()) missing.push("SUPABASE_SERVICE_ROLE_KEY");
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()) missing.push("NEXT_PUBLIC_SUPABASE_URL");
   if (missing.length) {
-    return NextResponse.json({ error: "Deposit setup is incomplete. Missing or invalid production setting(s): " + missing.join(", ") }, { status: 503 });
+    return NextResponse.json({ error: "Deposit setup is incomplete: " + missing.join(", ") }, { status: 503 });
   }
 
   let body: { amount?: unknown; phone?: unknown; method?: unknown };
