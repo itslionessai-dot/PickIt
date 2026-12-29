@@ -27,9 +27,6 @@ export async function POST(request: Request) {
   if (destination.length < 5 || destination.length > 80) return NextResponse.json({ error: "Enter valid payout destination details." }, { status: 400 });
 
   const db = createAdminClient();
-  const { data: profile, error: profileError } = await db.from("profiles").select("status").eq("id", user.id).maybeSingle();
-  if (profileError || profile?.status !== "active") return NextResponse.json({ error: "Your PickIt account must be active." }, { status: 403 });
-
   const { data, error } = await db.rpc("pickit_manual_request_withdrawal", {
     p_user_id: user.id,
     p_amount: amount,
