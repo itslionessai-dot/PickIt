@@ -25,6 +25,15 @@ export default async function DashboardPage() {
     .eq("user_id", user.id)
     .maybeSingle();
   const adminRole = membership?.active ? membership.role : null;
+  const { data: pendingDeposit } = await adminDb.from("wallet_transactions")
+    .select("reference")
+    .eq("user_id", user.id)
+    .eq("provider", "lango")
+    .eq("kind", "deposit")
+    .eq("status", "pending")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
-  return <main className="workspace"><DashboardClient profile={profile} userId={user.id} adminRole={adminRole} /></main>;
+  return <main className="workspace"><DashboardClient profile={profile} userId={user.id} adminRole={adminRole} pendingDepositReference={pendingDeposit?.reference ?? ""} /></main>;
 }
