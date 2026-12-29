@@ -1,14 +1,13 @@
 # PickIt — Clan Tech
 
-PickIt is a challenge platform being developed by Clan Tech.
+PickIt is a Zimbabwe-focused peer-to-peer challenge and games platform developed by Clan Tech.
 
 ## Repository layout
 
-The Next.js App Router application is located directly at the repository root:
-- `app/` — pages, global styles and API routes
+- `app/` — Next.js App Router pages, UI and API routes
+- `lib/` — shared server/client utilities
+- `supabase/migrations/` — database migration source files
 - `public/` — static assets
-- `package.json` — application scripts and dependencies
-- `.env.example` — environment variable names only
 
 ## Local development
 
@@ -21,18 +20,29 @@ npm run dev
 
 Open http://localhost:3000.
 
-## Vercel
+## Production hosting
 
-Import this repository with the project Root Directory set to `./` (repository root). Build command: `npm run build`.
+The production site is hosted on Netlify and uses the repository root as its base directory.
+
+- Build command: `npm run build`
+- Publish directory: `.next`
+- Netlify Next.js runtime plugin: `@netlify/plugin-nextjs`
 
 ## Environment variables
 
-Copy the names from `.env.example` into Vercel Environment Variables. Never commit service-role keys, provider secrets or bootstrap secrets.
+Copy the names from `.env.example` into Netlify's server environment. Provider keys, the Supabase service-role key and bootstrap secrets must never be committed to GitHub or exposed with a `NEXT_PUBLIC_` prefix.
 
-## Current stage and safety
+Lango's `LANGO_SK` and `LANGO_WEBHOOK_SECRET` must be configured in Netlify because the Next.js server routes and webhook execute there. Values stored only in Supabase Vault are not automatically available to Netlify functions.
 
-- This commit establishes the website foundation; it is not the completed platform.
-- Manual withdrawal requests and finance completion controls are being added. Linkwa deposits remain disabled until the verified provider checkout/callback flow is implemented.
-- Real-money features must remain disabled until required legal, regulatory and payment-provider approvals are confirmed.
-- Do not apply database migrations blindly to the existing Supabase project. Review and reconcile them first.
-- A national ID text field is not proof of age or identity.
+## Current payment behaviour
+
+- Wallet deposits use Lango's documented direct EcoCash push API.
+- PickIt sends the customer's MSISDN to Lango; it never collects an EcoCash PIN.
+- The wallet is credited only after the signed Lango webhook or an authenticated status check independently retrieves a final `completed` or `settled` payment.
+- `unknown`, `unresolved` and awaiting-customer statuses remain pending.
+- Lango deposits and real-money features remain disabled until the merchant credentials and webhook secret are configured and tested.
+- Withdrawals are submitted as pending manual requests. Funds remain reserved until authorised staff complete or reject the request.
+
+## Database caution
+
+The live Supabase project contains earlier migrations that are not all present in this repository's current migration folder. Do not reset the production database or replay a partial migration history. Reconcile the migration source before using this repository to provision a fresh database.
