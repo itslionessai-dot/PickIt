@@ -1,5 +1,3 @@
-import { createClient as createHttpClient } from "node:http";
-
 export type ContiPayTransaction = {
   status?: string | number;
   statusCode?: string | number;
