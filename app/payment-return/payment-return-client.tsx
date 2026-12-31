@@ -6,7 +6,7 @@ import Link from "next/link";
 export default function PaymentReturnClient() {
   const [reference, setReference] = useState("");
   const [status, setStatus] = useState("checking");
-  const [message, setMessage] = useState("Checking the verified Lango payment status…");
+  const [message, setMessage] = useState("Checking the verified ContiPay payment status…");
   const [busy, setBusy] = useState(false);
 
   const check = useCallback(async (referenceValue: string) => {
@@ -18,17 +18,17 @@ export default function PaymentReturnClient() {
     setBusy(true);
     try {
       const response = await fetch(
-        "/api/payments/lango/status?reference=" + encodeURIComponent(referenceValue),
+        "/api/payments/contipay/status?reference=" + encodeURIComponent(referenceValue),
         { cache: "no-store" }
       );
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Could not verify the payment status.");
       if (data.status === "succeeded" && data.credited) {
         setStatus("succeeded");
-        setMessage("Lango has confirmed your payment and your PickIt wallet has been credited.");
+        setMessage("ContiPay has confirmed your payment and your PickIt wallet has been credited.");
       } else if (data.status === "failed" || data.status === "expired") {
         setStatus("failed");
-        setMessage("Lango reports that this payment did not complete. If money was deducted, contact PickIt support with your reference.");
+        setMessage("ContiPay reports that this payment did not complete. If money was deducted, contact PickIt support with your reference.");
       } else {
         setStatus("pending");
         setMessage(data.message ?? "Your EcoCash payment is still being confirmed. Do not create another deposit while this one is pending.");
