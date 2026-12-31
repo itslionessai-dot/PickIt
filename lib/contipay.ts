@@ -55,7 +55,7 @@ export async function contipayRequest<T>(path: string, init: RequestInit = {}): 
 }
 
 export function unwrapContiPay(value: any): ContiPayTransaction {
-  const transaction = value?.transaction && typeof value.transaction === "object" ? { ...value.transaction, ...value } : value;
+  const transaction = value?.transaction && typeof value.transaction === "object" ? { ...value, ...value.transaction } : value;
   if (!transaction || typeof transaction !== "object") throw new Error("ContiPay returned an invalid transaction.");
   return transaction as ContiPayTransaction;
 }
