@@ -32,15 +32,15 @@ The production site is hosted on Netlify and uses the repository root as its bas
 
 Copy the names from `.env.example` into Netlify's server environment. Provider keys, the Supabase service-role key and bootstrap secrets must never be committed to GitHub or exposed with a `NEXT_PUBLIC_` prefix.
 
-Lango's `LANGO_SK` and `LANGO_WEBHOOK_SECRET` must be configured in Netlify because the Next.js server routes and webhook execute there. Values stored only in Supabase Vault are not automatically available to Netlify functions.
+ContiPay's `LANGO_SK` and `LANGO_WEBHOOK_SECRET` must be configured in Netlify because the Next.js server routes and webhook execute there. Values stored only in Supabase Vault are not automatically available to Netlify functions.
 
 ## Current payment behaviour
 
-- Wallet deposits use Lango's documented direct EcoCash push API.
-- PickIt sends the customer's MSISDN to Lango; it never collects an EcoCash PIN.
-- The wallet is credited only after the signed Lango webhook or an authenticated status check independently retrieves a final `completed` or `settled` payment.
+- Wallet deposits use ContiPay's documented direct EcoCash push API.
+- PickIt sends the customer's MSISDN to ContiPay; it never collects an EcoCash PIN.
+- The wallet is credited only after the signed ContiPay webhook or an authenticated status check independently retrieves a final `completed` or `settled` payment.
 - `unknown`, `unresolved` and awaiting-customer statuses remain pending.
-- Lango deposits and real-money features remain disabled until the merchant credentials and webhook secret are configured and tested.
+- ContiPay deposits and real-money features remain disabled until the merchant credentials and webhook secret are configured and tested.
 - Withdrawals are submitted as pending manual requests. Funds remain reserved until authorised staff complete or reject the request.
 
 ## Database caution
