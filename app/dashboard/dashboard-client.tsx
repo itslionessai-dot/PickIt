@@ -46,16 +46,16 @@ export default function DashboardClient({ profile, userId, adminRole, pendingDep
   const [supportMessage, setSupportMessage] = useState("");
 
   useEffect(() => {
-    void fetch("/api/payments/lango/config", { cache: "no-store" }).then(response => response.json()).then(data => { setDepositEnabled(Boolean(data.enabled)); setWalletOperationsEnabled(Boolean(data.walletOperationsEnabled)); }).catch(() => { setDepositEnabled(false); setWalletOperationsEnabled(false); });
+    void fetch("/api/payments/contipay/config", { cache: "no-store" }).then(response => response.json()).then(data => { setDepositEnabled(Boolean(data.enabled)); setWalletOperationsEnabled(Boolean(data.walletOperationsEnabled)); }).catch(() => { setDepositEnabled(false); setWalletOperationsEnabled(false); });
   }, []);
 
-  async function startLangoDeposit(event: React.FormEvent<HTMLFormElement>) {
+  async function startContiPayDeposit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setDepositBusy(true);
     setDepositNotice("");
     setPendingDepositReference("");
     try {
-      const response = await fetch("/api/payments/lango/create", {
+      const response = await fetch("/api/payments/contipay/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ amount: Number(depositAmount), msisdn: "+263" + depositPhone })
@@ -74,13 +74,13 @@ export default function DashboardClient({ profile, userId, adminRole, pendingDep
     }
   }
 
-  async function checkLangoDepositStatus() {
+  async function checkContiPayDepositStatus() {
     if (!pendingDepositReference) return;
     setDepositBusy(true);
     setDepositNotice("");
     try {
       const response = await fetch(
-        "/api/payments/lango/status?reference=" + encodeURIComponent(pendingDepositReference),
+        "/api/payments/contipay/status?reference=" + encodeURIComponent(pendingDepositReference),
         { cache: "no-store" }
       );
       const data = await response.json();
@@ -89,7 +89,7 @@ export default function DashboardClient({ profile, userId, adminRole, pendingDep
         setDepositNotice("Payment confirmed. Your PickIt wallet has been credited.");
         window.setTimeout(() => window.location.reload(), 1200);
       } else if (data.status === "failed" || data.status === "expired") {
-        setDepositNotice("Lango reports that this payment did not complete. You can start a new deposit if no money was deducted.");
+        setDepositNotice("ContiPay reports that this payment did not complete. You can start a new deposit if no money was deducted.");
         setPendingDepositReference("");
       } else {
         setDepositNotice(data.message ?? "Your payment is still pending. Approve the EcoCash prompt and check again shortly.");
@@ -164,7 +164,7 @@ export default function DashboardClient({ profile, userId, adminRole, pendingDep
         {tab === "wallet" && <><div className="page-intro"><span className="panel-kicker">PICKIT WALLET / USD</span><h1>Your money,<br/><span>your control.</span></h1><p>Manage your PickIt balance and request withdrawals.</p></div>
           <div className="wallet-hero"><div><span className="wallet-overline">AVAILABLE PICKIT BALANCE</span><strong>$ {Number(profile.wallet_balance || 0).toFixed(2)}</strong><small>USD · PickIt wallet</small></div><div className="wallet-hero-mark">P<span>.</span></div></div>
           <div className="wallet-grid">
-            <section className="panel-card wallet-actions-card"><span className="panel-kicker">DEPOSIT FUNDS · LANGO / ECOCASH</span><h2>Deposit to PickIt</h2><p className="wallet-description">Enter your Econet number. Lango sends an EcoCash approval prompt directly to your phone; PickIt never asks for your EcoCash PIN.</p>{depositEnabled ? <form className="stack-form" onSubmit={startLangoDeposit}><label>Amount (USD)<input type="number" min="1" max="500" step="0.01" required value={depositAmount} onChange={e=>setDepositAmount(e.target.value)}/></label><label>EcoCash number <small>Use your registered number or enter another Econet number.</small><div className="wallet-phone-field"><span>+263</span><input type="tel" inputMode="numeric" autoComplete="tel" required minLength={9} maxLength={9} value={depositPhone} onChange={e=>setDepositPhone(e.target.value.replace(/\\D/g, "").slice(0,9))} placeholder="771234567"/></div></label><button className="btn btn-primary" disabled={depositBusy || depositPhone.length !== 9}>{depositBusy && <span className="payment-spinner" aria-hidden="true" />}{depositBusy ? "Connecting to EcoCash…" : "Pay with EcoCash ↗"}</button></form> : <div className="wallet-paused-note"><strong>Lango deposits are not enabled yet.</strong><p>EcoCash deposits are temporarily unavailable. PickIt will reopen deposits automatically when Lango confirms that EcoCash is live for USD.</p></div>}{pendingDepositReference && <div className="wallet-paused-note"><strong>Deposit reference: {pendingDepositReference}</strong><p>Do not start another deposit while this payment is pending.</p><button className="btn btn-outline" type="button" disabled={depositBusy} onClick={checkLangoDepositStatus}>{depositBusy && <span className="payment-spinner" aria-hidden="true" />}{depositBusy ? "Checking with Lango…" : "Refresh payment status ↻"}</button></div>}</section>
+            <section className="panel-card wallet-actions-card"><span className="panel-kicker">DEPOSIT FUNDS · LANGO / ECOCASH</span><h2>Deposit to PickIt</h2><p className="wallet-description">Enter your Econet number. ContiPay sends an EcoCash approval prompt directly to your phone; PickIt never asks for your EcoCash PIN.</p>{depositEnabled ? <form className="stack-form" onSubmit={startContiPayDeposit}><label>Amount (USD)<input type="number" min="1" max="500" step="0.01" required value={depositAmount} onChange={e=>setDepositAmount(e.target.value)}/></label><label>EcoCash number <small>Use your registered number or enter another Econet number.</small><div className="wallet-phone-field"><span>+263</span><input type="tel" inputMode="numeric" autoComplete="tel" required minLength={9} maxLength={9} value={depositPhone} onChange={e=>setDepositPhone(e.target.value.replace(/\\D/g, "").slice(0,9))} placeholder="771234567"/></div></label><button className="btn btn-primary" disabled={depositBusy || depositPhone.length !== 9}>{depositBusy && <span className="payment-spinner" aria-hidden="true" />}{depositBusy ? "Connecting to EcoCash…" : "Pay with EcoCash ↗"}</button></form> : <div className="wallet-paused-note"><strong>ContiPay deposits are not enabled yet.</strong><p>EcoCash deposits are temporarily unavailable. PickIt will reopen deposits automatically when ContiPay confirms that EcoCash is live for USD.</p></div>}{pendingDepositReference && <div className="wallet-paused-note"><strong>Deposit reference: {pendingDepositReference}</strong><p>Do not start another deposit while this payment is pending.</p><button className="btn btn-outline" type="button" disabled={depositBusy} onClick={checkContiPayDepositStatus}>{depositBusy && <span className="payment-spinner" aria-hidden="true" />}{depositBusy ? "Checking with ContiPay…" : "Refresh payment status ↻"}</button></div>}</section>
             <section className="panel-card wallet-connect-card"><span className="panel-kicker">MANUAL WITHDRAWAL REQUEST</span><h2>Request a withdrawal</h2>{walletOperationsEnabled ? <><p className="wallet-description">Withdrawals are paid to an Econet EcoCash number. PickIt staff will process the request manually and update its status after payment.</p>
               <form className="stack-form" onSubmit={requestManualWithdrawal}>
                 <label>Amount (USD)<input type="number" min="1" max="500" step="0.01" required value={withdrawAmount} onChange={e=>setWithdrawAmount(e.target.value)}/></label>
@@ -175,7 +175,7 @@ export default function DashboardClient({ profile, userId, adminRole, pendingDep
             </section>
           </div>
           {depositNotice && <div className="form-notice" role="status">{depositNotice}</div>}
-          <div className="payment-flags"><span>Deposits <b>EcoCash · Lango push</b></span><span>Withdrawals <b>{walletOperationsEnabled ? "EcoCash · manual processing" : "Unavailable"}</b></span><span>Currency <b>USD</b></span></div>
+          <div className="payment-flags"><span>Deposits <b>EcoCash · ContiPay push</b></span><span>Withdrawals <b>{walletOperationsEnabled ? "EcoCash · manual processing" : "Unavailable"}</b></span><span>Currency <b>USD</b></span></div>
         </>}{tab === "support" && <><div className="page-intro"><span className="panel-kicker">WE ARE HERE TO HELP</span><h1>Player <span>support.</span></h1><p>Send a support request for account access, profile details or platform questions.</p></div><section className="panel-card support-panel"><h2>Contact PickIt support</h2><form className="stack-form" onSubmit={sendSupport}><label>Subject<input value={supportSubject} onChange={e => setSupportSubject(e.target.value)} minLength={3} maxLength={120} required/></label><label>Message<textarea value={supportMessage} onChange={e => setSupportMessage(e.target.value)} minLength={10} maxLength={3000} required/></label><button className="btn btn-primary" disabled={busy}>Send support request ↗</button></form></section></>}
 
         {tab === "profile" && <><div className="page-intro"><span className="panel-kicker">YOUR DETAILS</span><h1>Player <span>profile.</span></h1><p>Review the account details associated with your PickIt profile.</p></div><section className="panel-card profile-details"><div><small>USERNAME</small><strong>{profile.username}</strong></div><div><small>ECONET NUMBER</small><strong>{profile.econet_number}</strong></div><div><small>ACCOUNT TYPE</small><strong>{adminRole ? `Administrator · ${adminRole.replaceAll("_", " ")}` : "Player"}</strong></div></section></>}
