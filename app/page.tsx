@@ -35,7 +35,6 @@ export default function HomePage() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const router = useRouter();
-  const supabase = useMemo(() => createClient(), []);
 
   const phoneValid = useMemo(() => econetPattern.test(normalizeEconetInput(phone)), [phone]);
 
@@ -57,6 +56,7 @@ export default function HomePage() {
     setBusy(true);
     const mobile = normalizeEconet(phone);
     try {
+      const supabase = createClient();
       if (view === "register") {
         const { data, error } = await supabase.auth.signUp({
           email: phoneLoginEmail(mobile),
