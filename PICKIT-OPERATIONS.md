@@ -10,47 +10,36 @@
 
 ## Netlify environment variables
 
-Configure these under Netlify → Project configuration → Environment variables. Ensure server secrets are available to Functions/Runtime in the Production context.
+Configure these under Netlify → Project configuration → Environment variables. Server secrets must be available to Functions/Runtime.
 
 | Variable | Purpose |
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public browser/server client key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase admin access; secret |
-| `FOUNDER_ADMIN_BOOTSTRAP_SECRET` | One-time first-founder setup secret; only needed if no founder exists |
-| `CONTIPAY_MODE` | `https://api.ContiPay.co.zw` |
-| `CONTIPAY_API_KEY` | ContiPay secret API key; server-only secret |
-| `CONTIPAY_API_SECRET` | ContiPay webhook signing secret; server-only secret |
-| `CONTIPAY_ENABLED` | Keep `false` until the ContiPay integration is tested |
-| `REAL_MONEY_FEATURES_ENABLED` | Keep `false` until real-money processing is intentionally enabled |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public Supabase key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase admin key; secret |
+| `FOUNDER_ADMIN_BOOTSTRAP_SECRET` | One-time founder setup secret |
+| `CONTIPAY_API_KEY` | ContiPay API key; server-only secret |
+| `CONTIPAY_API_SECRET` | ContiPay API secret; server-only secret |
+| `CONTIPAY_MERCHANT_ID` | ContiPay merchant ID |
+| `CONTIPAY_MODE` | Set to `dev` for sandbox (UAT) |
+| `CONTIPAY_ENABLED` | Keep `false` until sandbox tests pass |
+| `REAL_MONEY_FEATURES_ENABLED` | Keep `false` during sandbox testing |
 
-Important: `CONTIPAY_API_KEY` and `CONTIPAY_API_SECRET` must exist in Netlify's runtime environment. Storing them only as Supabase secrets does not make them available to Next.js routes running on Netlify. Never prefix these secrets with `NEXT_PUBLIC_` and never commit their values.
+ContiPay sandbox API: `https://api-uat.contipay.net`. Live API: `https://api.contipay.net`. Never put credentials in GitHub or any `NEXT_PUBLIC_` variable.
 
 ## ContiPay EcoCash deposit flow
 
-Webhook URL to register in ContiPay:
+Webhook URL to register with ContiPay: `https://www.pickit.co.zw/api/webhooks/contipay`.
 
-`https://www.pickit.co.zw/api/webhooks/contipay`
+1. PickIt creates a pending wallet transaction with a unique merchant reference before calling ContiPay.
+2. The server submits the EcoCash acquire request to `POST /acquire/payment` using HTTP Basic authentication and the sandbox API.
+3. ContiPay sends a webhook notification. The notification alone never credits the wallet.
+4. PickIt independently queries `GET /acquire/payment?merchantRef=...&merchantId=...` using the merchant credentials.
+5. A wallet credit requires a final paid/confirmed status and matching merchant ID, merchant reference, amount, USD currency and EcoCash provider code.
+6. Pending, queued, approved and submitted states remain pending. Failed, refunded and unrecognised states never credit.
+7. The database credit function is atomic and idempotent, preventing duplicate wallet credits.
 
-The PickIt wallet uses the documented ContiPay direct-charge API, not an undocumented browser popup SDK:
-
-1. PickIt loads the available USD payment methods and confirms EcoCash is active.
-2. The server creates a pending wallet transaction with a unique PickIt reference.
-3. The server calls `POST /v1/payments` with amount in cents, `currency: USD`, `method: ecocash`, the customer's Zimbabwe MSISDN in international format, and an `Idempotency-Key`.
-4. ContiPay pushes an EcoCash approval prompt to the customer's phone. PickIt never collects the customer's EcoCash PIN.
-5. The ContiPay webhook signature is checked using HMAC-SHA256 over `{timestamp}.{raw_body}`, with a 300-second timestamp tolerance and constant-time comparison.
-6. PickIt independently retrieves `GET /v1/payments/{id}` and checks payment ID, reference, amount, currency and final status.
-7. Only `completed` or `settled` payments are credited through the atomic `pickit_ContiPay_credit_deposit` database function. Duplicate events do not credit twice.
-8. `unknown`, `unresolved` and awaiting-customer states stay pending. Failed/expired payments are marked failed; they are never credited.
-
-The payment-return page is informational only; returning to the site is not proof of payment. The wallet's status check independently verifies with ContiPay before crediting.
-
-### Safe activation order
-
-1. Add the ContiPay sandbox secret key and webhook signing secret to Netlify.
-2. Register the webhook URL with ContiPay.
-3. Keep both feature flags false while verifying method discovery, EcoCash push, webhook signature, duplicate delivery, failed payment and status polling in sandbox.
-4. Only after successful tests and receipt of the live credentials, set `CONTIPAY_ENABLED=true` and `REAL_MONEY_FEATURES_ENABLED=true` in Production, then trigger a new deploy.
+This integration is payments-only. Withdrawals remain manual; no disbursement endpoint or payout key is used. Keep `CONTIPAY_MODE=dev`, `CONTIPAY_ENABLED=false` and `REAL_MONEY_FEATURES_ENABLED=false` until credentials, the migration, webhook and end-to-end sandbox payments have been verified.
 
 ## Registration and sign-in
 
