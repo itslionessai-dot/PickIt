@@ -38,7 +38,7 @@ ContiPay's `CONTIPAY_API_KEY`, `CONTIPAY_API_SECRET`, and `CONTIPAY_MERCHANT_ID`
 
 - Wallet deposits use ContiPay's documented direct EcoCash push API.
 - PickIt sends the customer's MSISDN to ContiPay; it never collects an EcoCash PIN.
-- The wallet is credited only after the ContiPay webhook independently verified against the authenticated status API or an authenticated status check independently retrieves a final `completed` or `settled` payment.
+- The wallet is credited only after an authenticated ContiPay status lookup confirms a final `PAID` or `CONFIRMED` transaction.
 - `unknown`, `unresolved` and awaiting-customer statuses remain pending.
 - ContiPay deposits and real-money features remain disabled until the merchant credentials and webhook secret are configured and tested.
 - Withdrawals are submitted as pending manual requests. Funds remain reserved until authorised staff complete or reject the request.
