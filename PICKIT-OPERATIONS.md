@@ -18,39 +18,39 @@ Configure these under Netlify → Project configuration → Environment variable
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public browser/server client key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase admin access; secret |
 | `FOUNDER_ADMIN_BOOTSTRAP_SECRET` | One-time first-founder setup secret; only needed if no founder exists |
-| `LANGO_BASE_URL` | `https://api.lango.co.zw` |
-| `LANGO_SK` | Lango secret API key; server-only secret |
-| `LANGO_WEBHOOK_SECRET` | Lango webhook signing secret; server-only secret |
-| `LANGO_ENABLED` | Keep `false` until the Lango integration is tested |
+| `CONTIPAY_MODE` | `https://api.ContiPay.co.zw` |
+| `CONTIPAY_API_KEY` | ContiPay secret API key; server-only secret |
+| `CONTIPAY_API_SECRET` | ContiPay webhook signing secret; server-only secret |
+| `CONTIPAY_ENABLED` | Keep `false` until the ContiPay integration is tested |
 | `REAL_MONEY_FEATURES_ENABLED` | Keep `false` until real-money processing is intentionally enabled |
 
-Important: `LANGO_SK` and `LANGO_WEBHOOK_SECRET` must exist in Netlify's runtime environment. Storing them only as Supabase secrets does not make them available to Next.js routes running on Netlify. Never prefix these secrets with `NEXT_PUBLIC_` and never commit their values.
+Important: `CONTIPAY_API_KEY` and `CONTIPAY_API_SECRET` must exist in Netlify's runtime environment. Storing them only as Supabase secrets does not make them available to Next.js routes running on Netlify. Never prefix these secrets with `NEXT_PUBLIC_` and never commit their values.
 
-## Lango EcoCash deposit flow
+## ContiPay EcoCash deposit flow
 
-Webhook URL to register in Lango:
+Webhook URL to register in ContiPay:
 
-`https://www.pickit.co.zw/api/webhooks/lango`
+`https://www.pickit.co.zw/api/webhooks/contipay`
 
-The PickIt wallet uses the documented Lango direct-charge API, not an undocumented browser popup SDK:
+The PickIt wallet uses the documented ContiPay direct-charge API, not an undocumented browser popup SDK:
 
 1. PickIt loads the available USD payment methods and confirms EcoCash is active.
 2. The server creates a pending wallet transaction with a unique PickIt reference.
 3. The server calls `POST /v1/payments` with amount in cents, `currency: USD`, `method: ecocash`, the customer's Zimbabwe MSISDN in international format, and an `Idempotency-Key`.
-4. Lango pushes an EcoCash approval prompt to the customer's phone. PickIt never collects the customer's EcoCash PIN.
-5. The Lango webhook signature is checked using HMAC-SHA256 over `{timestamp}.{raw_body}`, with a 300-second timestamp tolerance and constant-time comparison.
+4. ContiPay pushes an EcoCash approval prompt to the customer's phone. PickIt never collects the customer's EcoCash PIN.
+5. The ContiPay webhook signature is checked using HMAC-SHA256 over `{timestamp}.{raw_body}`, with a 300-second timestamp tolerance and constant-time comparison.
 6. PickIt independently retrieves `GET /v1/payments/{id}` and checks payment ID, reference, amount, currency and final status.
-7. Only `completed` or `settled` payments are credited through the atomic `pickit_lango_credit_deposit` database function. Duplicate events do not credit twice.
+7. Only `completed` or `settled` payments are credited through the atomic `pickit_ContiPay_credit_deposit` database function. Duplicate events do not credit twice.
 8. `unknown`, `unresolved` and awaiting-customer states stay pending. Failed/expired payments are marked failed; they are never credited.
 
-The payment-return page is informational only; returning to the site is not proof of payment. The wallet's status check independently verifies with Lango before crediting.
+The payment-return page is informational only; returning to the site is not proof of payment. The wallet's status check independently verifies with ContiPay before crediting.
 
 ### Safe activation order
 
-1. Add the Lango sandbox secret key and webhook signing secret to Netlify.
-2. Register the webhook URL with Lango.
+1. Add the ContiPay sandbox secret key and webhook signing secret to Netlify.
+2. Register the webhook URL with ContiPay.
 3. Keep both feature flags false while verifying method discovery, EcoCash push, webhook signature, duplicate delivery, failed payment and status polling in sandbox.
-4. Only after successful tests and receipt of the live credentials, set `LANGO_ENABLED=true` and `REAL_MONEY_FEATURES_ENABLED=true` in Production, then trigger a new deploy.
+4. Only after successful tests and receipt of the live credentials, set `CONTIPAY_ENABLED=true` and `REAL_MONEY_FEATURES_ENABLED=true` in Production, then trigger a new deploy.
 
 ## Registration and sign-in
 
