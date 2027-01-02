@@ -1,0 +1,18 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { contipayConfig, contipayRequest, contipayStatus, unwrapContiPay } from "@/lib/contipay";
+export const runtime="nodejs"; export const dynamic="force-dynamic";
+export async function GET(request:Request){
+ const auth=await createClient();const {data:{user}}=await auth.auth.getUser();if(!user)return NextResponse.json({error:"Sign in required."},{status:401});
+ const reference=new URL(request.url).searchParams.get("reference")?.trim()||"";if(!/^PKT-[A-Z0-9]{24}$/.test(reference))return NextResponse.json({error:"A valid deposit reference is required."},{status:400});
+ const db=createAdminClient();const {data:tx,error}=await db.from("wallet_transactions").select("id,user_id,amount,status,reference,provider_reference,metadata").eq("user_id",user.id).eq("provider","contipay").eq("kind","deposit").eq("reference",reference).maybeSingle();if(error)return NextResponse.json({error:"Could not read deposit status."},{status:500});if(!tx)return NextResponse.json({error:"Deposit not found."},{status:404});if(tx.status==="succeeded")return NextResponse.json({status:"succeeded",credited:true});if(tx.status!=="pending")return NextResponse.json({status:tx.status,credited:false});
+ try{
+  const c=contipayConfig();const raw=await contipayRequest<any>("acquire/payment?"+new URLSearchParams({merchantRef:reference,merchantId:String(c.merchantId)}));const payment=unwrapContiPay(raw);const state=contipayStatus(payment);
+  const amount=Number(payment.amount);const currency=String(payment.currencyCode||"").toUpperCase();const merchantRef=String(payment.merchantRef||payment.reference||"");const merchantId=Number(payment.merchantId);const provider=String(payment.providerCode||"EC").toUpperCase();
+  if(merchantRef!==reference||currency!=="USD"||Math.round(amount*100)!==Math.round(Number(tx.amount)*100)||merchantId!==c.merchantId||provider!=="EC")return NextResponse.json({error:"ContiPay status details do not match this PickIt deposit."},{status:409});
+  if(state==="paid") {const providerRef=String(payment.contiPayRef||payment.correlator||reference);const {data:credit,error:ce}=await db.rpc("pickit_contipay_credit_deposit",{p_transaction_id:tx.id,p_provider_reference:providerRef,p_paid_amount:amount,p_event_id:"status:"+reference+":"+String(payment.statusCode??payment.status),p_verification:{source:"contipay_authenticated_status",status:payment.status??payment.statusCode,merchant_ref:reference,contipay_reference:payment.contiPayRef??null,currency,amount,provider_code:provider,verified_at:new Date().toISOString()}});if(ce){console.error("ContiPay credit error",ce.message);return NextResponse.json({error:"Payment is confirmed but wallet reconciliation is pending."},{status:500});}return NextResponse.json({status:"succeeded",credited:Boolean(credit?.credited||credit?.duplicate),duplicate:Boolean(credit?.duplicate)});}
+  if(state==="failed"||state==="refunded"){await db.from("wallet_transactions").update({status:"failed",metadata:{...(tx.metadata||{}),contipay_status:payment.status??payment.statusCode}}).eq("id",tx.id).eq("status","pending");return NextResponse.json({status:"failed",credited:false});}
+  return NextResponse.json({status:"pending",credited:false,message:"ContiPay is still processing this payment. Approve the EcoCash prompt and check again shortly."});
+ }catch(error){console.error("ContiPay status lookup failed",error instanceof Error?error.message:"unknown");return NextResponse.json({error:"Could not verify with ContiPay. Your deposit remains pending."},{status:502});}
+}
